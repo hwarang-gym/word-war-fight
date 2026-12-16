@@ -302,6 +302,8 @@
     box-shadow:inset 0 2px 6px rgba(0,0,0,0.6);
   }
   #typeInput:focus{border-color:#67e8f9;box-shadow:0 0 10px rgba(56,189,248,0.35);}
+  #typeInput::-webkit-search-cancel-button,
+  #typeInput::-webkit-search-decoration{-webkit-appearance:none;appearance:none;}
   .fire-btn{
     padding:0 18px;border-radius:4px;font-weight:900;font-size:13px;letter-spacing:0.5px;
     clip-path:polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
@@ -591,7 +593,7 @@
 
     <div class="play-controls">
       <div class="input-row">
-        <input id="typeInput" type="text" inputmode="url" lang="en" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="영어 단어를 입력하세요">
+        <input id="typeInput" type="search" inputmode="url" lang="en" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="영어 단어를 입력하세요">
         <button class="fire-btn" id="btnFire">지움</button>
       </div>
       <div class="item-row" id="itemRow">
@@ -1715,7 +1717,7 @@
     };
 
     typeInput.value = '';
-    typeInput.type = 'text';
+    typeInput.type = 'search';
     typeInput.setAttribute('inputmode', isSent ? 'text' : 'url');
     typeInput.placeholder = isSent ? '영어 문장을 입력하세요' : '영어 단어를 입력하세요';
     document.getElementById('gameOverModal').classList.remove('open');
