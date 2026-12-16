@@ -478,6 +478,15 @@
   }
   .nick-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .nick-pill:active{transform:scale(0.95);background:rgba(51,65,85,0.95);}
+  .sync-pill{
+    position:absolute;right:12px;top:10px;z-index:5;
+    display:inline-flex;align-items:center;gap:5px;
+    padding:7px 12px;border-radius:12px;
+    background:rgba(15,23,42,0.82);border:1.5px solid rgba(56,189,248,0.55);
+    backdrop-filter:blur(6px);
+    color:#bae6fd;font-size:14px;font-weight:800;
+  }
+  .sync-pill:active{transform:scale(0.95);background:rgba(30,58,95,0.95);}
 </style>
 </head>
 <body>
@@ -487,6 +496,7 @@
     <div class="section">
       <div class="lobby-hero">
         <button class="nick-pill" id="btnNickname" type="button">👤 <span id="nickText">닉네임 설정</span> ✎</button>
+        <button class="sync-pill" id="btnSyncOpen" type="button">🔄 이어하기</button>
         <h1>Word War Fight</h1>
         <div class="lobby-sub-logo">단어부시기</div>
       </div>
@@ -700,6 +710,34 @@
   </div>
 </div>
 
+<!-- Sync Modal -->
+<div class="modal-bg" id="syncModal">
+  <div class="modal">
+    <h2>🔄 다른 기기·브라우저 이어하기</h2>
+    <div style="font-size:13.5px;color:var(--ink-dim);margin-bottom:12px;text-align:center;line-height:1.45;">
+      크리스탈·아이템·최고점수·단어장·책 진도를<br>6자리 코드로 백업하고 어디서든 이어서 할 수 있어요
+    </div>
+    <div style="background:rgba(15,23,42,0.85);border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:12px;margin-bottom:12px;text-align:center;">
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">내 이어하기 코드</div>
+      <div id="syncCodeDisplay" style="font-family:'JetBrains Mono','Do Hyeon',monospace;font-size:26px;font-weight:900;letter-spacing:4px;color:#67e8f9;margin-bottom:8px;user-select:text;-webkit-user-select:text;">미발급</div>
+      <div class="modal-btns" style="gap:8px;">
+        <button class="m-btn primary" id="btnSyncUpload" type="button" style="font-size:14px;padding:9px 10px;">코드 발급·저장</button>
+        <button class="m-btn ghost" id="btnSyncCopy" type="button" style="font-size:14px;padding:9px 10px;">코드 복사</button>
+      </div>
+    </div>
+    <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.3);border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;text-align:center;">기존 코드로 기록 불러오기</div>
+      <div style="display:flex;gap:8px;">
+        <input id="syncCodeInput" type="text" maxlength="8" placeholder="6자리 코드 입력" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.5);background:#0b1424;color:#fff;font-size:16px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:2px;">
+        <button class="m-btn primary" id="btnSyncLoad" type="button" style="flex:none;padding:10px 14px;font-size:14px;">불러오기</button>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="m-btn ghost" id="btnCloseSync" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
 <!-- Nickname Modal -->
 <div class="modal-bg" id="nickModal">
   <div class="modal">
@@ -790,11 +828,147 @@
     }
   };
 
-  function saveCrystals() { lsSet('vg_coins', state.crystals); }
-  function saveHearts() { lsSet('vg_max_hearts', state.maxHearts); }
-  function saveInv(k) { lsSet('vg_inv_' + k, state.inv[k]); }
-  function saveBest(cat) { lsSet('vg_best_' + cat, state.best[cat]); syncRanking(); }
-  function saveProg(cat) { lsSetJSON('vg_prog_' + cat, state.prog[cat]); }
+  function saveCrystals() { lsSet('vg_coins', state.crystals); scheduleAutoSync(); }
+  function saveHearts() { lsSet('vg_max_hearts', state.maxHearts); scheduleAutoSync(); }
+  function saveInv(k) { lsSet('vg_inv_' + k, state.inv[k]); scheduleAutoSync(); }
+  function saveBest(cat) { lsSet('vg_best_' + cat, state.best[cat]); syncRanking(); scheduleAutoSync(); }
+  function saveProg(cat) { lsSetJSON('vg_prog_' + cat, state.prog[cat]); scheduleAutoSync(); }
+
+  let autoSyncTimer = null;
+  function scheduleAutoSync() {
+    if (!lsGet('wwf_sync_code', '')) return;
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = setTimeout(() => { pushSyncData(true); }, 1800);
+  }
+  function makeSyncCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+  function collectAllSaveData() {
+    const books = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('vg_book_')) books[k] = localStorage.getItem(k);
+      }
+    } catch {}
+    return {
+      v: 1,
+      updatedAt: Date.now(),
+      playerId: getPlayerId(),
+      nickname: state.nickname || '',
+      crystals: state.crystals || 0,
+      maxHearts: state.maxHearts || 3,
+      inv: { ...state.inv },
+      best: { ...state.best },
+      prog: { ...state.prog },
+      books
+    };
+  }
+  function applyAllSaveData(d) {
+    if (!d || typeof d !== 'object') return false;
+    if (d.playerId) lsSet('wwf_player_id', String(d.playerId));
+    if (typeof d.nickname === 'string') { state.nickname = d.nickname; lsSet('vg_nickname', d.nickname); }
+    state.crystals = parseInt(d.crystals, 10) || 0; lsSet('vg_coins', state.crystals);
+    state.maxHearts = parseInt(d.maxHearts, 10) || 3; lsSet('vg_max_hearts', state.maxHearts);
+    if (d.inv && typeof d.inv === 'object') {
+      ['life', 'gold', 'red', 'blue', 'green'].forEach(k => {
+        state.inv[k] = parseInt(d.inv[k], 10) || 0;
+        lsSet('vg_inv_' + k, state.inv[k]);
+      });
+    }
+    if (d.best && typeof d.best === 'object') {
+      ALL_SCORE_CATS.forEach(c => {
+        state.best[c] = parseInt(d.best[c], 10) || 0;
+        lsSet('vg_best_' + c, state.best[c]);
+      });
+    }
+    if (d.prog && typeof d.prog === 'object') {
+      WORD_CATS.forEach(c => {
+        state.prog[c] = (d.prog[c] && typeof d.prog[c] === 'object') ? d.prog[c] : {};
+        lsSetJSON('vg_prog_' + c, state.prog[c]);
+      });
+    }
+    if (d.books && typeof d.books === 'object') {
+      Object.entries(d.books).forEach(([k, v]) => {
+        if (k.startsWith('vg_book_') && typeof v === 'string') lsSet(k, v);
+      });
+    }
+    refreshTopbar();
+    return true;
+  }
+  async function pushSyncData(silent) {
+    let code = lsGet('wwf_sync_code', '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) {
+      code = makeSyncCode();
+      lsSet('wwf_sync_code', code);
+    }
+    const payload = collectAllSaveData();
+    let ok = false;
+    try {
+      const r = await fetch(`${FIREBASE_DB_URL}/saves/${code}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (r.ok) ok = true;
+    } catch {}
+    if (!ok) {
+      try {
+        const r2 = await fetch(`api/save/${code}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (r2.ok) ok = true;
+      } catch {}
+    }
+    updateSyncUI();
+    if (!silent) {
+      showToast(ok ? `코드 [${code}]로 저장 완료!` : '저장 실패: 파이어베이스 saves 규칙을 확인해 주세요');
+    }
+    return ok;
+  }
+  async function pullSyncData(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length < 4) {
+      showToast('6자리 이어하기 코드를 입력해 주세요');
+      return false;
+    }
+    let data = null;
+    try {
+      const r = await fetch(`${FIREBASE_DB_URL}/saves/${code}.json`);
+      if (r.ok) data = await r.json();
+    } catch {}
+    if (!data) {
+      try {
+        const r2 = await fetch(`api/save/${code}`);
+        if (r2.ok) {
+          const j = await r2.json();
+          if (j && j.ok) data = j.data;
+        }
+      } catch {}
+    }
+    if (!data || typeof data !== 'object') {
+      showToast('해당 코드의 저장 기록을 찾지 못했어요');
+      return false;
+    }
+    lsSet('wwf_sync_code', code);
+    applyAllSaveData(data);
+    updateSyncUI();
+    if (state.nickname) nickModal.classList.remove('open');
+    showToast(`[${code}] 기록을 성공적으로 불러왔어요!`);
+    return true;
+  }
+  function updateSyncUI() {
+    const code = lsGet('wwf_sync_code', '');
+    const disp = document.getElementById('syncCodeDisplay');
+    const upBtn = document.getElementById('btnSyncUpload');
+    if (disp) disp.textContent = code || '미발급';
+    if (upBtn) upBtn.textContent = code ? '지금 다시 저장' : '코드 발급·저장';
+  }
 
   const FIREBASE_DB_URL = 'https://word-war-fight-default-rtdb.asia-southeast1.firebasedatabase.app';
   function getPlayerId() {
@@ -3048,6 +3222,25 @@
   btnCancelNick.addEventListener('click', () => nickModal.classList.remove('open'));
   document.getElementById('btnSaveNick').addEventListener('click', saveNickname);
   nickInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveNickname(); });
+
+  const syncModal = document.getElementById('syncModal');
+  document.getElementById('btnSyncOpen').addEventListener('click', () => {
+    updateSyncUI();
+    syncModal.classList.add('open');
+  });
+  document.getElementById('btnCloseSync').addEventListener('click', () => syncModal.classList.remove('open'));
+  document.getElementById('btnSyncUpload').addEventListener('click', () => pushSyncData(false));
+  document.getElementById('btnSyncCopy').addEventListener('click', async () => {
+    const code = lsGet('wwf_sync_code', '');
+    if (!code) { showToast('먼저 코드 발급·저장을 눌러 주세요'); return; }
+    try { await navigator.clipboard.writeText(code); showToast(`코드 [${code}] 복사 완료!`); }
+    catch { showToast(`내 코드: ${code}`); }
+  });
+  document.getElementById('btnSyncLoad').addEventListener('click', async () => {
+    const inp = document.getElementById('syncCodeInput');
+    const ok = await pullSyncData(inp.value);
+    if (ok) { inp.value = ''; syncModal.classList.remove('open'); }
+  });
 
   refreshTopbar();
   if (!state.nickname) openNickModal(true);
