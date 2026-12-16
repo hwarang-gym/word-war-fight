@@ -838,17 +838,18 @@
     }
   };
 
-  function saveCrystals() { lsSet('vg_coins', state.crystals); scheduleAutoSync(); }
-  function saveHearts() { lsSet('vg_max_hearts', state.maxHearts); scheduleAutoSync(); }
-  function saveInv(k) { lsSet('vg_inv_' + k, state.inv[k]); scheduleAutoSync(); }
-  function saveBest(cat) { lsSet('vg_best_' + cat, state.best[cat]); syncRanking(); scheduleAutoSync(); }
-  function saveProg(cat) { lsSetJSON('vg_prog_' + cat, state.prog[cat]); scheduleAutoSync(); }
+  function markLocalUpdated() { lsSet('wwf_local_updated_at', String(Date.now())); }
+  function saveCrystals() { lsSet('vg_coins', state.crystals); markLocalUpdated(); scheduleAutoSync(); }
+  function saveHearts() { lsSet('vg_max_hearts', state.maxHearts); markLocalUpdated(); scheduleAutoSync(); }
+  function saveInv(k) { lsSet('vg_inv_' + k, state.inv[k]); markLocalUpdated(); scheduleAutoSync(); }
+  function saveBest(cat) { lsSet('vg_best_' + cat, state.best[cat]); markLocalUpdated(); syncRanking(); scheduleAutoSync(); }
+  function saveProg(cat) { lsSetJSON('vg_prog_' + cat, state.prog[cat]); markLocalUpdated(); scheduleAutoSync(); }
 
   let autoSyncTimer = null;
   function scheduleAutoSync() {
     if (!lsGet('wwf_sync_code', '')) return;
     clearTimeout(autoSyncTimer);
-    autoSyncTimer = setTimeout(() => { pushSyncData(true); }, 1800);
+    autoSyncTimer = setTimeout(() => { pushSyncData(true); }, 1000);
   }
   function makeSyncCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -906,6 +907,7 @@
         if (k.startsWith('vg_book_') && typeof v === 'string') lsSet(k, v);
       });
     }
+    lsSet('wwf_local_updated_at', String(d.updatedAt || Date.now()));
     refreshTopbar();
     return true;
   }
@@ -971,6 +973,40 @@
     if (state.nickname) nickModal.classList.remove('open');
     showToast(`[${code}] 기록을 성공적으로 불러왔어요!`);
     return true;
+  }
+  let autoResumeBusy = false;
+  async function autoSyncOnResume() {
+    if (autoResumeBusy) return;
+    const code = lsGet('wwf_sync_code', '').trim().toUpperCase();
+    if (code.length < 4) return;
+    autoResumeBusy = true;
+    try {
+      let data = null;
+      try {
+        const r = await fetch(`${FIREBASE_DB_URL}/saves/${code}.json`);
+        if (r.ok) data = await r.json();
+      } catch {}
+      if (!data) {
+        try {
+          const r2 = await fetch(`api/save/${code}`);
+          if (r2.ok) {
+            const j = await r2.json();
+            if (j && j.ok) data = j.data;
+          }
+        } catch {}
+      }
+      if (!data || typeof data !== 'object') return;
+      const remoteAt = Number(data.updatedAt || 0);
+      const localAt = parseInt(lsGet('wwf_local_updated_at', '0'), 10) || 0;
+      if (remoteAt > localAt + 500) {
+        applyAllSaveData(data);
+        updateSyncUI();
+      } else if (localAt > remoteAt + 500) {
+        await pushSyncData(true);
+      }
+    } finally {
+      autoResumeBusy = false;
+    }
   }
   function updateSyncUI() {
     const code = lsGet('wwf_sync_code', '');
@@ -2718,6 +2754,7 @@
     if (!pac || pac.over) return;
     pac.over = true;
     if (pacRaf) cancelAnimationFrame(pacRaf);
+    if (lsGet('wwf_sync_code', '')) pushSyncData(true);
     lastModalMode = 'pac';
     const modal = document.getElementById('gameOverModal');
     document.getElementById('goTitle').textContent = '🚀 미사일 피하기 종료!';
@@ -3311,6 +3348,10 @@
   applyVolumeUI();
   refreshTopbar();
   if (!state.nickname) openNickModal(true);
+  autoSyncOnResume();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) autoSyncOnResume();
+  });
 })();
 </script>
 </body>
