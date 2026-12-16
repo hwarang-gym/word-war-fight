@@ -2354,8 +2354,12 @@
       pac.px = Math.max(26, Math.min(pac.w - 26, pac.px));
       pac.py = Math.max(40, Math.min(pac.h - 32, pac.py));
 
-      // Spawn missiles (2x spawn rate, speed rises with level)
-      const poopInt = Math.max(0.09, 0.31 - (pac.level - 1) * 0.03);
+      // Spawn missiles (target enemy count increases by +1 every 2 seconds)
+      const targetEnemies = 2 + Math.floor(pac.elapsed / 2);
+      const activeEnemies = pac.items.reduce((n, it) => n + (it.kind === 'poop' ? 1 : 0), 0);
+      const poopInt = activeEnemies < targetEnemies
+        ? Math.max(0.05, 0.35 / Math.max(1, targetEnemies - activeEnemies))
+        : Math.max(0.08, 2.6 / targetEnemies);
       pac.spawnPoopT += dt;
       if (pac.spawnPoopT >= poopInt) {
         pac.spawnPoopT = 0;
@@ -2368,13 +2372,17 @@
         });
       }
 
-      // Spawn crystals (2x more -> 6x total, speed also rises with level)
+      // Spawn crystals: normal=1, red=5, gold=10 (gold < red; boost both every 10s after 30s)
       pac.spawnCryT += dt;
       if (pac.spawnCryT >= 0.14) {
         pac.spawnCryT = 0;
-        const isGold = Math.random() < 0.14;
+        const boostSteps = pac.elapsed >= 30 ? (Math.floor((pac.elapsed - 30) / 10) + 1) : 0;
+        const redProb = Math.min(0.42, 0.14 + boostSteps * 0.04);
+        const goldProb = Math.min(0.24, 0.05 + boostSteps * 0.02);
+        const rnd = Math.random();
+        const cKind = rnd < goldProb ? 'gold' : (rnd < goldProb + redProb ? 'red' : 'cry');
         pac.items.push({
-          kind: isGold ? 'gold' : 'cry',
+          kind: cKind,
           x: 20 + Math.random() * (pac.w - 40),
           y: -24,
           vy: 175 + Math.random() * 80 + (pac.level - 1) * 30,
@@ -2408,12 +2416,13 @@
               }
             }
           } else {
-            const gain = it.kind === 'gold' ? 5 : 1;
+            const gain = it.kind === 'gold' ? 10 : (it.kind === 'red' ? 5 : 1);
             pac.earned += gain;
             state.crystals += gain;
             saveCrystals();
-            addDodgeParticles(it.x, it.y, it.kind === 'gold' ? '#fde047' : '#67e8f9');
-            coinSound(it.kind === 'gold');
+            const pCol = it.kind === 'gold' ? '#fde047' : (it.kind === 'red' ? '#f87171' : '#67e8f9');
+            addDodgeParticles(it.x, it.y, pCol);
+            coinSound(it.kind !== 'cry');
             updatePacHUD();
           }
         }
@@ -2505,11 +2514,12 @@
         pCtx.arc(x, y - 3, 3.6, 0, Math.PI * 2);
         pCtx.fill();
       } else {
-        // 3D multi-faceted gem crystal
+        // 3D multi-faceted gem crystal (cyan=1, red=5, gold=10)
         const isGold = it.kind === 'gold';
-        const sz = isGold ? 16 : 13.5;
+        const isRed = it.kind === 'red';
+        const sz = isGold ? 16.5 : (isRed ? 15 : 13.5);
         const x = it.x, y = it.y;
-        pCtx.shadowColor = isGold ? '#fde047' : '#38bdf8';
+        pCtx.shadowColor = isGold ? '#fde047' : (isRed ? '#f43f5e' : '#38bdf8');
         pCtx.shadowBlur = 18;
 
         // Outer silhouette
@@ -2519,12 +2529,12 @@
         pCtx.lineTo(x, y + sz);
         pCtx.lineTo(x - sz * 0.85, y);
         pCtx.closePath();
-        pCtx.fillStyle = isGold ? '#f59e0b' : '#06b6d4';
+        pCtx.fillStyle = isGold ? '#f59e0b' : (isRed ? '#e11d48' : '#06b6d4');
         pCtx.fill();
 
         pCtx.shadowBlur = 0;
         // Top-left facet (brightest)
-        pCtx.fillStyle = isGold ? '#fef9c3' : '#ecfeff';
+        pCtx.fillStyle = isGold ? '#fef9c3' : (isRed ? '#ffe4e6' : '#ecfeff');
         pCtx.beginPath();
         pCtx.moveTo(x, y - sz);
         pCtx.lineTo(x, y);
@@ -2533,7 +2543,7 @@
         pCtx.fill();
 
         // Top-right facet
-        pCtx.fillStyle = isGold ? '#fde047' : '#67e8f9';
+        pCtx.fillStyle = isGold ? '#fde047' : (isRed ? '#fb7185' : '#67e8f9');
         pCtx.beginPath();
         pCtx.moveTo(x, y - sz);
         pCtx.lineTo(x + sz * 0.85, y);
@@ -2542,7 +2552,7 @@
         pCtx.fill();
 
         // Bottom-left facet
-        pCtx.fillStyle = isGold ? '#fbbf24' : '#22d3ee';
+        pCtx.fillStyle = isGold ? '#fbbf24' : (isRed ? '#f43f5e' : '#22d3ee');
         pCtx.beginPath();
         pCtx.moveTo(x - sz * 0.85, y);
         pCtx.lineTo(x, y);
@@ -2551,7 +2561,7 @@
         pCtx.fill();
 
         // Bottom-right facet (deep shadow)
-        pCtx.fillStyle = isGold ? '#b45309' : '#0e7490';
+        pCtx.fillStyle = isGold ? '#b45309' : (isRed ? '#9f1239' : '#0e7490');
         pCtx.beginPath();
         pCtx.moveTo(x + sz * 0.85, y);
         pCtx.lineTo(x, y + sz);
