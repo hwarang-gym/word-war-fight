@@ -478,15 +478,6 @@
   }
   .nick-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .nick-pill:active{transform:scale(0.95);background:rgba(51,65,85,0.95);}
-  .sync-pill{
-    position:absolute;right:12px;top:10px;z-index:5;
-    display:inline-flex;align-items:center;gap:5px;
-    padding:7px 12px;border-radius:12px;
-    background:rgba(15,23,42,0.82);border:1.5px solid rgba(56,189,248,0.55);
-    backdrop-filter:blur(6px);
-    color:#bae6fd;font-size:14px;font-weight:800;
-  }
-  .sync-pill:active{transform:scale(0.95);background:rgba(30,58,95,0.95);}
 </style>
 </head>
 <body>
@@ -496,7 +487,6 @@
     <div class="section">
       <div class="lobby-hero">
         <button class="nick-pill" id="btnNickname" type="button">👤 <span id="nickText">닉네임 설정</span> ✎</button>
-        <button class="sync-pill" id="btnSyncOpen" type="button">🔄 이어하기</button>
         <h1>Word War Fight</h1>
         <div class="lobby-sub-logo">단어부시기</div>
       </div>
@@ -710,43 +700,34 @@
   </div>
 </div>
 
-<!-- Sync Modal -->
-<div class="modal-bg" id="syncModal">
-  <div class="modal">
-    <h2>🔄 다른 기기·브라우저 이어하기</h2>
-    <div style="font-size:13.5px;color:var(--ink-dim);margin-bottom:12px;text-align:center;line-height:1.45;">
-      크리스탈·아이템·최고점수·단어장·책 진도를<br>6자리 코드로 백업하고 어디서든 이어서 할 수 있어요
-    </div>
-    <div style="background:rgba(15,23,42,0.85);border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:12px;margin-bottom:12px;text-align:center;">
-      <div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">내 이어하기 코드</div>
-      <div id="syncCodeDisplay" style="font-family:'JetBrains Mono','Do Hyeon',monospace;font-size:26px;font-weight:900;letter-spacing:4px;color:#67e8f9;margin-bottom:8px;user-select:text;-webkit-user-select:text;">미발급</div>
-      <div class="modal-btns" style="gap:8px;">
-        <button class="m-btn primary" id="btnSyncUpload" type="button" style="font-size:14px;padding:9px 10px;">코드 발급·저장</button>
-        <button class="m-btn ghost" id="btnSyncCopy" type="button" style="font-size:14px;padding:9px 10px;">코드 복사</button>
-      </div>
-    </div>
-    <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.3);border-radius:12px;padding:12px;margin-bottom:12px;">
-      <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;text-align:center;">기존 코드로 기록 불러오기</div>
-      <div style="display:flex;gap:8px;">
-        <input id="syncCodeInput" type="text" maxlength="8" placeholder="6자리 코드 입력" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.5);background:#0b1424;color:#fff;font-size:16px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:2px;">
-        <button class="m-btn primary" id="btnSyncLoad" type="button" style="flex:none;padding:10px 14px;font-size:14px;">불러오기</button>
-      </div>
-    </div>
-    <div class="modal-btns">
-      <button class="m-btn ghost" id="btnCloseSync" type="button">닫기</button>
-    </div>
-  </div>
-</div>
-
-<!-- Nickname Modal -->
+<!-- Nickname & Sync Modal -->
 <div class="modal-bg" id="nickModal">
   <div class="modal">
-    <h2>👤 닉네임을 입력하시오</h2>
-    <div style="font-size:14px;color:var(--ink-dim);margin-bottom:12px;text-align:center;">랭킹 시스템 동기화에 사용할 닉네임이에요</div>
-    <input id="nickInput" type="text" maxlength="12" placeholder="예: 화랑관장" style="width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.6);background:#0b1424;color:#fff;font-size:17px;font-weight:700;margin-bottom:14px;text-align:center;">
+    <h2 id="nickModalTitle">👤 닉네임 및 코드 연동</h2>
+    <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:12px;margin-bottom:10px;">
+      <div id="nickSecLabel" style="font-size:12px;color:#94a3b8;margin-bottom:6px;text-align:center;">닉네임 변경 · 랭킹 표시 이름</div>
+      <div style="display:flex;gap:8px;">
+        <input id="nickInput" type="text" maxlength="12" placeholder="예: 화랑관장" style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.6);background:#0b1424;color:#fff;font-size:16px;font-weight:700;text-align:center;">
+        <button class="m-btn primary" id="btnSaveNick" type="button" style="flex:none;padding:10px 14px;font-size:14px;">확인</button>
+      </div>
+    </div>
+
+    <div id="syncIssueBox" style="background:rgba(15,23,42,0.85);border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:12px;margin-bottom:10px;text-align:center;">
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">내 코드 발급·백업 (다른 기기에서 이어하기용)</div>
+      <div id="syncCodeDisplay" style="font-family:'JetBrains Mono','Do Hyeon',monospace;font-size:24px;font-weight:900;letter-spacing:4px;color:#67e8f9;margin-bottom:8px;user-select:text;-webkit-user-select:text;">미발급</div>
+      <button class="m-btn primary" id="btnSyncUpload" type="button" style="width:100%;font-size:14px;padding:9px 10px;">코드 발급·저장</button>
+    </div>
+
+    <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.3);border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;text-align:center;">코드 연동하기 (기존 기록 불러오기)</div>
+      <div style="display:flex;gap:8px;">
+        <input id="syncCodeInput" type="text" maxlength="8" placeholder="6자리 코드 입력" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.5);background:#0b1424;color:#fff;font-size:15px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:2px;">
+        <button class="m-btn primary" id="btnSyncLoad" type="button" style="flex:none;padding:10px 14px;font-size:14px;">연동하기</button>
+      </div>
+    </div>
+
     <div class="modal-btns">
-      <button class="m-btn ghost" id="btnCancelNick">취소</button>
-      <button class="m-btn primary" id="btnSaveNick">확인</button>
+      <button class="m-btn ghost" id="btnCancelNick" type="button">닫기</button>
     </div>
   </div>
 </div>
@@ -3198,9 +3179,16 @@
   const nickModal = document.getElementById('nickModal');
   const nickInput = document.getElementById('nickInput');
   const btnCancelNick = document.getElementById('btnCancelNick');
+  const syncIssueBox = document.getElementById('syncIssueBox');
+  const nickModalTitle = document.getElementById('nickModalTitle');
+  const nickSecLabel = document.getElementById('nickSecLabel');
   function openNickModal(required) {
     nickInput.value = state.nickname || '';
     btnCancelNick.style.display = required ? 'none' : '';
+    syncIssueBox.style.display = required ? 'none' : '';
+    nickModalTitle.textContent = required ? '👤 시작하기 · 닉네임 / 코드 연동' : '👤 닉네임 및 코드 연동';
+    nickSecLabel.textContent = required ? '새로 시작하기 (닉네임 입력)' : '닉네임 변경 · 랭킹 표시 이름';
+    updateSyncUI();
     nickModal.classList.add('open');
     setTimeout(() => nickInput.focus(), 80);
   }
@@ -3216,30 +3204,21 @@
     nickModal.classList.remove('open');
     refreshTopbar();
     syncRanking();
+    scheduleAutoSync();
     showToast(`닉네임 '${val}' 저장 완료!`);
   }
   document.getElementById('btnNickname').addEventListener('click', () => openNickModal(false));
   btnCancelNick.addEventListener('click', () => nickModal.classList.remove('open'));
   document.getElementById('btnSaveNick').addEventListener('click', saveNickname);
   nickInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveNickname(); });
-
-  const syncModal = document.getElementById('syncModal');
-  document.getElementById('btnSyncOpen').addEventListener('click', () => {
-    updateSyncUI();
-    syncModal.classList.add('open');
-  });
-  document.getElementById('btnCloseSync').addEventListener('click', () => syncModal.classList.remove('open'));
   document.getElementById('btnSyncUpload').addEventListener('click', () => pushSyncData(false));
-  document.getElementById('btnSyncCopy').addEventListener('click', async () => {
-    const code = lsGet('wwf_sync_code', '');
-    if (!code) { showToast('먼저 코드 발급·저장을 눌러 주세요'); return; }
-    try { await navigator.clipboard.writeText(code); showToast(`코드 [${code}] 복사 완료!`); }
-    catch { showToast(`내 코드: ${code}`); }
-  });
   document.getElementById('btnSyncLoad').addEventListener('click', async () => {
     const inp = document.getElementById('syncCodeInput');
     const ok = await pullSyncData(inp.value);
-    if (ok) { inp.value = ''; syncModal.classList.remove('open'); }
+    if (ok) { inp.value = ''; nickModal.classList.remove('open'); }
+  });
+  document.getElementById('syncCodeInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btnSyncLoad').click();
   });
 
   refreshTopbar();
