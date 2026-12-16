@@ -1716,8 +1716,8 @@
         if (minD > bestDist) { bestDist = minD; xRatio = candX; }
       }
     }
-    const baseSec = game.isSent ? 42 : 35;
-    const fallSec = Math.max(9.0, baseSec - (game.level - 1) * 0.8);
+    const baseSec = game.isSent ? 50 : 40;
+    const fallSec = Math.max(9.0, baseSec - (game.level - 1) * 0.5);
     const normSpeed = 1 / fallSec;
 
     game.enemies.push({
