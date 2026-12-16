@@ -863,7 +863,7 @@
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith('vg_book_')) books[k] = localStorage.getItem(k);
+        if (k && (k.startsWith('bk_p_') || k.startsWith('vg_book_'))) books[k] = localStorage.getItem(k);
       }
     } catch {}
     return {
@@ -905,11 +905,12 @@
     }
     if (d.books && typeof d.books === 'object') {
       Object.entries(d.books).forEach(([k, v]) => {
-        if (k.startsWith('vg_book_') && typeof v === 'string') lsSet(k, v);
+        if ((k.startsWith('bk_p_') || k.startsWith('vg_book_')) && typeof v === 'string') lsSet(k, v);
       });
     }
     lsSet('wwf_local_updated_at', String(d.updatedAt || Date.now()));
     refreshTopbar();
+    if (typeof renderBookList === 'function') renderBookList();
     return true;
   }
   async function pushSyncData(silent) {
@@ -2875,7 +2876,11 @@
     const cur = getBookProgress(RD.slug);
     const curSi = cur.si || 0;
     const better = pct > cur.pct || (pct === cur.pct && (page > cur.page || (page === cur.page && si >= curSi)));
-    if (better) lsSetJSON(bkProgressKey(RD.slug), { page, pct, si });
+    if (better) {
+      lsSetJSON(bkProgressKey(RD.slug), { page, pct, si });
+      markLocalUpdated();
+      scheduleAutoSync();
+    }
   }
 
   function renderBookList(){
