@@ -478,6 +478,15 @@
   }
   .nick-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .nick-pill:active{transform:scale(0.95);background:rgba(51,65,85,0.95);}
+  .vol-pill{
+    position:absolute;right:12px;top:10px;z-index:5;
+    display:inline-flex;align-items:center;gap:5px;
+    padding:7px 12px;border-radius:12px;
+    background:rgba(15,23,42,0.82);border:1.5px solid rgba(56,189,248,0.55);
+    backdrop-filter:blur(6px);
+    color:#bae6fd;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;
+  }
+  .vol-pill:active{transform:scale(0.95);background:rgba(30,58,95,0.95);}
 </style>
 </head>
 <body>
@@ -487,6 +496,7 @@
     <div class="section">
       <div class="lobby-hero">
         <button class="nick-pill" id="btnNickname" type="button">👤 <span id="nickText">닉네임 설정</span> ✎</button>
+        <button class="vol-pill" id="btnVolOpen" type="button"><span id="volText">🔊 100%</span></button>
         <h1>Word War Fight</h1>
         <div class="lobby-sub-logo">단어부시기</div>
       </div>
@@ -696,6 +706,25 @@
       <button class="rd-nav" id="rdPrev">◀ 이전</button>
       <div class="rd-page" id="rdPage">1 / 1</div>
       <button class="rd-nav" id="rdNext">다음 ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Volume Modal -->
+<div class="modal-bg" id="volModal">
+  <div class="modal">
+    <h2>🔊 게임 볼륨 조절</h2>
+    <div style="font-size:13.5px;color:var(--ink-dim);margin-bottom:12px;text-align:center;">효과음과 영어 발음 소리를 조절해요</div>
+    <div id="volBigText" style="font-family:'Do Hyeon',sans-serif;font-size:36px;color:#67e8f9;text-align:center;margin-bottom:10px;font-variant-numeric:tabular-nums;">100%</div>
+    <input id="volRange" type="range" min="0" max="100" step="5" value="100" style="width:100%;accent-color:#38bdf8;height:8px;margin-bottom:14px;">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;">
+      <button class="m-btn ghost vol-preset" data-v="0" type="button" style="padding:9px 4px;font-size:13px;">🔇 0%</button>
+      <button class="m-btn ghost vol-preset" data-v="30" type="button" style="padding:9px 4px;font-size:13px;">🔈 30%</button>
+      <button class="m-btn ghost vol-preset" data-v="60" type="button" style="padding:9px 4px;font-size:13px;">🔉 60%</button>
+      <button class="m-btn ghost vol-preset" data-v="100" type="button" style="padding:9px 4px;font-size:13px;">🔊 100%</button>
+    </div>
+    <div class="modal-btns">
+      <button class="m-btn primary" id="btnCloseVol" type="button">확인</button>
     </div>
   </div>
 </div>
@@ -1022,6 +1051,25 @@
     return WORD_CATS.reduce((s, c) => s + totalWordCount(c), 0);
   }
 
+  let masterVol = (() => {
+    const raw = parseFloat(lsGet('wwf_volume', '1'));
+    return Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 1;
+  })();
+  function applyVolumeUI() {
+    const pct = Math.round(masterVol * 100);
+    const vt = document.getElementById('volText');
+    if (vt) vt.textContent = pct === 0 ? '🔇 음소거' : `🔊 ${pct}%`;
+    const vb = document.getElementById('volBigText');
+    if (vb) vb.textContent = pct === 0 ? '🔇 음소거 (0%)' : `${pct}%`;
+    const vr = document.getElementById('volRange');
+    if (vr) vr.value = String(pct);
+  }
+  function setMasterVolume(pct) {
+    masterVol = Math.max(0, Math.min(1, (parseInt(pct, 10) || 0) / 100));
+    lsSet('wwf_volume', String(masterVol));
+    applyVolumeUI();
+  }
+
   let audioCtx = null;
   function getAudioCtx() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -1033,14 +1081,16 @@
   const mechPool = [0, 1, 2].map(() => {
     const a = new Audio('btn_mech.mp3');
     a.preload = 'auto';
-    a.volume = 0.85;
+    a.volume = 0.85 * masterVol;
     return a;
   });
   let mechIdx = 0;
   function popSound() {
     try {
+      if (masterVol <= 0) return;
       const a = mechPool[mechIdx % mechPool.length];
       mechIdx += 1;
+      a.volume = 0.85 * masterVol;
       a.currentTime = 0;
       const p = a.play();
       if (p && p.catch) p.catch(() => {});
@@ -1054,16 +1104,19 @@
   let ttsAudio = null;
   function speakSys(q) {
     try {
+      if (masterVol <= 0) return;
       if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(q);
       u.lang = 'en-US';
       u.rate = 0.96;
+      u.volume = masterVol;
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
   function speakEn(text) {
     try {
+      if (masterVol <= 0) return;
       const q = String(text || '').trim();
       if (!q) return;
       if (!(window.initialData && window.initialData.tts)) {
@@ -1072,6 +1125,7 @@
       }
       if (!ttsAudio) ttsAudio = new Audio();
       ttsAudio.pause();
+      ttsAudio.volume = masterVol;
       ttsAudio.onerror = () => speakSys(q);
       ttsAudio.src = 'api/tts?q=' + encodeURIComponent(q);
       ttsAudio.currentTime = 0;
@@ -1081,6 +1135,7 @@
   }
   function bigBoomSound() {
     try {
+      if (masterVol <= 0) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -1092,7 +1147,7 @@
       }
       shaper.curve = curve;
       const master = ctx.createGain();
-      master.gain.setValueAtTime(1.0, now);
+      master.gain.setValueAtTime(1.0 * masterVol, now);
       shaper.connect(master);
       master.connect(ctx.destination);
 
@@ -1125,6 +1180,7 @@
   }
   function boomSound() {
     try {
+      if (masterVol <= 0) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -1138,7 +1194,7 @@
       }
       shaper.curve = curve;
       const master = ctx.createGain();
-      master.gain.setValueAtTime(0.8, now);
+      master.gain.setValueAtTime(0.8 * masterVol, now);
       shaper.connect(master);
       master.connect(ctx.destination);
 
@@ -1199,6 +1255,7 @@
   }
   function coinSound(isGold) {
     try {
+      if (masterVol <= 0) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
@@ -1210,7 +1267,7 @@
         const g = ctx.createGain();
         o.type = 'sine';
         o.frequency.setValueAtTime(f, t);
-        g.gain.setValueAtTime(0.32, t);
+        g.gain.setValueAtTime(0.32 * masterVol, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + dur);
         o.connect(g); g.connect(ctx.destination);
         o.start(t); o.stop(t + dur + 0.01);
@@ -1219,12 +1276,13 @@
   }
   function beep(freq, dur = 0.08, type = 'sine', vol = 0.22) {
     try {
+      if (masterVol <= 0) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
       const o = ctx.createOscillator();
       const g = ctx.createGain();
       o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.setValueAtTime(vol * masterVol, ctx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
       o.connect(g); g.connect(ctx.destination);
       o.start(); o.stop(ctx.currentTime + dur);
@@ -3221,6 +3279,26 @@
     if (e.key === 'Enter') document.getElementById('btnSyncLoad').click();
   });
 
+  const volModal = document.getElementById('volModal');
+  document.getElementById('btnVolOpen').addEventListener('click', () => {
+    applyVolumeUI();
+    volModal.classList.add('open');
+  });
+  document.getElementById('btnCloseVol').addEventListener('click', () => volModal.classList.remove('open'));
+  document.getElementById('volRange').addEventListener('input', e => {
+    setMasterVolume(e.target.value);
+  });
+  document.getElementById('volRange').addEventListener('change', () => {
+    beep(660, 0.06, 'sine', 0.25);
+  });
+  document.querySelectorAll('.vol-preset').forEach(b => {
+    b.addEventListener('click', () => {
+      setMasterVolume(b.dataset.v);
+      beep(660, 0.06, 'sine', 0.25);
+    });
+  });
+
+  applyVolumeUI();
   refreshTopbar();
   if (!state.nickname) openNickModal(true);
 })();
