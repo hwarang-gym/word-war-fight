@@ -1390,6 +1390,7 @@
     let t = null;
     el.addEventListener('input', () => {
       BK.q = el.value || '';
+      if (BK.q.trim() && BK.cat) { BK.cat = ''; renderBookCats(); }
       if (t) clearTimeout(t);
       t = setTimeout(() => { renderBookList(); }, 120);
     });
