@@ -1,0 +1,3052 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Word War Fight</title>
+<link rel="icon" type="image/jpeg" href="hero-icon.jpg">
+<link rel="apple-touch-icon" href="hero-icon.jpg">
+<style>
+  :root{
+    --bg0:#050811;
+    --bg1:#0c1428;
+    --ink:#f1f5f9;
+    --ink-dim:#94a3b8;
+    --accent:#38bdf8;
+    --crystal:#67e8f9;
+    --gold:#fbbf24;
+    --red:#f43f5e;
+    --blue:#3b82f6;
+    --green:#22c55e;
+    --safe-t:env(safe-area-inset-top, 0px);
+    --safe-b:env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+  input,textarea{user-select:text;-webkit-user-select:text;}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;height:100dvh;
+    background:#030508;
+    color:var(--ink);
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;
+    overflow:hidden;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;outline:none;color:inherit;}
+  input{font-family:inherit;outline:none;}
+
+  .app{
+    width:100%;height:100%;height:100dvh;max-width:min(100vw, calc(100svh * 9 / 16));margin:0 auto;
+    padding-top:var(--safe-t);
+    display:flex;flex-direction:column;position:relative;
+  }
+  .lobby-hero, .menu-list, .card-list, #wbCatRow, #wbList, #recordSummary, #recordCats, #recordBooks, #rankBoard, #bookList{
+    width:100%;margin-left:auto;margin-right:auto;
+  }
+
+  /* Top Bar */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 14px;background:linear-gradient(180deg, rgba(15,23,42,0.95), rgba(8,13,26,0.95));
+    border-bottom:2px solid rgba(56,189,248,0.35);
+    backdrop-filter:blur(10px);flex-shrink:0;gap:8px;
+  }
+  .brand{
+    font-family:'Do Hyeon','Black Han Sans',sans-serif;
+    font-size:20px;letter-spacing:0.8px;display:flex;align-items:center;gap:6px;
+    white-space:nowrap;text-shadow:0 0 10px rgba(56,189,248,0.45);
+  }
+  .hud-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .pill{
+    display:inline-flex;align-items:center;gap:4px;
+    padding:5px 11px;border-radius:4px;font-size:12px;font-weight:800;
+    clip-path:polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    background:linear-gradient(180deg, #273244, #111827);
+    border:1px solid rgba(148,163,184,0.45);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.22), 0 3px 6px rgba(0,0,0,0.45);
+    font-variant-numeric:tabular-nums;
+  }
+  .pill.crystal{
+    color:#a5f3fc;
+    background:linear-gradient(180deg, #0e4a5e, #082330);
+    border-color:rgba(103,232,249,0.6);
+  }
+
+  /* Screens */
+  .screen{display:none;flex:1;min-height:0;flex-direction:column;overflow-y:auto;padding-bottom:calc(18px + var(--safe-b));}
+  .screen.active{display:flex;}
+  .screen.play-screen{padding-bottom:0;overflow:hidden;}
+
+  /* Gundam RX-W01 White Armor Plate Button (from Word War Fight Icon) */
+  .jelly{
+    position:relative;overflow:hidden;
+    border-radius:12px;
+    background:
+      linear-gradient(160deg,
+        #ffffff 0%,
+        #f1f5f9 36%,
+        #cbd5e1 76%,
+        #94a3b8 100%);
+    border:2.5px solid #cbd5e1;
+    outline:2px solid #0f172a;
+    box-shadow:
+      inset 0 2px 2px rgba(255,255,255,0.95),
+      inset 0 -3px 6px rgba(15,23,42,0.32),
+      0 6px 0 #1e3a8a,
+      0 10px 20px rgba(0,0,0,0.82);
+    color:#0f172a;
+    transition:transform .07s ease, box-shadow .07s ease, filter .07s ease;
+  }
+  .jelly::before{
+    content:'';position:absolute;inset:3px;border-radius:8px;
+    border:1.5px solid rgba(30,58,138,0.22);
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.55) 0%, transparent 45%),
+      repeating-linear-gradient(-45deg, #f59e0b 0 4px, #0f172a 4px 8px) bottom 3px right 8px / 28px 5px no-repeat;
+    pointer-events:none;
+  }
+  .jelly::after{
+    content:'';position:absolute;top:0;left:0;bottom:0;width:8px;
+    background:#1d4ed8;
+    box-shadow:0 0 10px rgba(56,189,248,0.7);
+    pointer-events:none;
+  }
+  .jelly:active:not(:disabled){
+    transform:translateY(4px);
+    box-shadow:
+      inset 0 2px 4px rgba(15,23,42,0.45),
+      0 2px 0 #1e3a8a,
+      0 4px 10px rgba(0,0,0,0.75);
+    filter:brightness(0.95);
+  }
+
+  /* Lobby Menu */
+  .section{padding:14px 15px;}
+  .lobby-hero{
+    position:relative;text-align:center;
+    width:calc(100% + 30px);
+    margin:-14px -15px 14px;
+    padding:58px 14px 16px;
+    min-height:225px;
+    display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+    background:
+      linear-gradient(180deg, rgba(3,5,8,0.14) 0%, rgba(3,5,8,0.04) 45%, rgba(3,5,8,0.72) 82%, #030508 100%),
+      url('hero-banner.jpg') center 28% / cover no-repeat;
+    border-bottom:1.5px solid rgba(56,189,248,0.28);
+  }
+  .lobby-hero h1{
+    margin:2px 0 0;font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:40px;line-height:1.05;letter-spacing:1.2px;
+    background:linear-gradient(180deg, #fffbeb 0%, #fde047 38%, #f59e0b 75%, #ea580c 100%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 2px 0 #991b1b) drop-shadow(0 4px 10px rgba(0,0,0,0.96));
+  }
+  .lobby-sub-logo{
+    margin-top:2px;font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:17px;letter-spacing:2px;
+    color:#fbbf24;text-shadow:0 2px 0 #7f1d1d, 0 3px 8px rgba(0,0,0,0.95);
+  }
+
+  .menu-stack{display:flex;flex-direction:column;gap:14px;}
+  .menu-btn{
+    width:100%;padding:20px 18px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  }
+  .menu-btn.start-center{padding:21px 18px;}
+  .menu-btn.start-center::after{background:#0284c7;box-shadow:0 0 12px #38bdf8;}
+  .menu-btn.crystal::after{background:#06b6d4;box-shadow:0 0 12px #22d3ee;}
+  .menu-btn.shop::after{background:#9333ea;box-shadow:0 0 12px #c084fc;}
+  .menu-btn.wordbook::after{background:#10b981;box-shadow:0 0 12px #34d399;}
+  .menu-btn.books::after{background:#f97316;box-shadow:0 0 12px #fb923c;}
+  .menu-btn.record::after{background:#e11d48;box-shadow:0 0 12px #fb7185;}
+  .menu-btn.rank::after{background:#d97706;box-shadow:0 0 12px #fbbf24;}
+  .start-title{
+    font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:34px;color:#0f172a;letter-spacing:2px;
+    text-shadow:0 1px 0 rgba(255,255,255,0.75);position:relative;z-index:1;
+  }
+  .menu-left{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;z-index:1;}
+  .menu-title{
+    font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:34px;color:#0f172a;letter-spacing:2px;
+    display:flex;align-items:center;justify-content:center;gap:8px;text-shadow:0 1px 0 rgba(255,255,255,0.75);
+  }
+  .menu-sub{font-size:13px;color:#1e293b;font-weight:800;line-height:1.35;text-align:center;text-shadow:0 1px 0 rgba(255,255,255,0.5);}
+
+  /* Subscreen Header with big unified left-top back arrow */
+  .sub-header{
+    display:flex;align-items:center;gap:14px;margin-bottom:16px;
+  }
+  .back-btn{
+    width:52px;height:46px;border-radius:14px;
+    background:rgba(30,41,59,0.75);
+    border:2px solid rgba(226,232,240,0.85);
+    font-size:24px;font-weight:900;line-height:1;color:#f8fafc;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .back-btn:active{transform:scale(0.94);background:rgba(51,65,85,0.9);}
+  .section-title{
+    font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:24px;margin:0;color:#f1f5f9;letter-spacing:1px;
+    text-shadow:0 2px 4px rgba(0,0,0,0.8);
+  }
+
+  /* Difficulty List & Shop List */
+  .card-list{display:flex;flex-direction:column;gap:14px;}
+  .diff-card{
+    padding:19px 16px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  }
+  .diff-card.d-elem::after{background:#10b981;box-shadow:0 0 12px #34d399;}
+  .diff-card.d-mid::after{background:#0284c7;box-shadow:0 0 12px #38bdf8;}
+  .diff-card.d-high::after{background:#e11d48;box-shadow:0 0 12px #fb7185;}
+  .diff-card.d-conv::after{background:#7c3aed;box-shadow:0 0 12px #a78bfa;}
+  .diff-card.d-sent::after{background:#d97706;box-shadow:0 0 12px #fbbf24;}
+  .diff-name{font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:38px;line-height:1.1;letter-spacing:1.5px;color:#0f172a;text-shadow:0 1px 0 rgba(255,255,255,0.75);position:relative;z-index:1;}
+  .diff-sub{font-size:19px;color:#1e293b;font-weight:800;margin-top:2px;text-shadow:0 1px 0 rgba(255,255,255,0.5);position:relative;z-index:1;}
+
+  .shop-item{
+    padding:17px 16px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  }
+  .shop-item.s-heart::after{background:#db2777;box-shadow:0 0 12px #f472b6;}
+  .shop-item.s-gold::after{background:#d97706;box-shadow:0 0 12px #fbbf24;}
+  .shop-item.s-red::after{background:#e11d48;box-shadow:0 0 12px #fb7185;}
+  .shop-item.s-blue::after{background:#0284c7;box-shadow:0 0 12px #38bdf8;}
+  .shop-item.s-green::after{background:#059669;box-shadow:0 0 12px #34d399;}
+  .shop-name{font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:32px;line-height:1.1;letter-spacing:1px;color:#0f172a;text-shadow:0 1px 0 rgba(255,255,255,0.75);display:flex;align-items:center;justify-content:center;gap:8px;position:relative;z-index:1;}
+  .shop-own{font-family:'Pretendard',sans-serif;font-size:15px;color:#fff;font-weight:800;padding:3px 10px;border-radius:6px;background:#0f172a;border:1px solid #475569;}
+  .shop-desc{font-size:14px;color:#1e293b;font-weight:800;line-height:1.3;position:relative;z-index:1;}
+  .buy-btn{
+    margin-top:4px;padding:9px 24px;border-radius:999px;font-size:17px;font-weight:900;white-space:nowrap;
+    background:linear-gradient(180deg, #1e293b, #020617);color:#f8fafc;
+    border:2px solid #94a3b8;position:relative;z-index:1;
+    box-shadow:inset 0 1px 2px rgba(255,255,255,0.28), 0 3px 0 #000;
+    transition:.08s;
+  }
+  .buy-btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #000;}
+  .buy-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  /* Play Screen */
+  .play-hud{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:9px 12px;background:linear-gradient(180deg, #0f172a, #050811);
+    border-bottom:2px solid rgba(56,189,248,0.4);
+    flex-shrink:0;
+  }
+  .hearts{font-size:20px;letter-spacing:1px;white-space:nowrap;}
+  .play-stats{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;}
+  .lv-badge{
+    padding:6px 14px;border-radius:4px;
+    clip-path:polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+    background:linear-gradient(180deg,#1d4ed8,#0f2557);border:1px solid #38bdf8;
+    color:#fff;font-size:18px;font-weight:900;box-shadow:0 0 10px rgba(56,189,248,0.35);
+  }
+  .play-back-btn{
+    width:44px;height:42px;border-radius:12px;
+    background:rgba(30,41,59,0.75);
+    border:2px solid rgba(226,232,240,0.85);
+    font-size:22px;font-weight:900;line-height:1;color:#f8fafc;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .play-back-btn:active{transform:scale(0.94);background:rgba(51,65,85,0.9);}
+
+  .arena-wrap{position:relative;flex:1;min-height:140px;overflow:hidden;}
+  canvas#arena{width:100%;height:100%;display:block;}
+
+  .effects-bar{
+    position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    display:flex;gap:6px;pointer-events:none;z-index:10;
+  }
+  .eff-pill{
+    padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;
+    background:rgba(10,16,38,0.82);border:1.5px solid rgba(255,255,255,0.3);
+    backdrop-filter:blur(4px);
+  }
+  .toast-banner{
+    position:absolute;top:36px;left:50%;transform:translateX(-50%);
+    padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;
+    background:rgba(15,23,51,0.94);border:1.5px solid var(--gold);color:var(--gold);
+    pointer-events:none;opacity:0;transition:opacity .25s;z-index:12;white-space:nowrap;
+  }
+  .toast-banner.show{opacity:1;}
+
+  /* Controls under arena */
+  .play-controls{
+    background:linear-gradient(180deg, #0b1224, #050811);
+    border-top:2px solid rgba(56,189,248,0.35);
+    padding:7px 10px calc(7px + var(--safe-b));flex-shrink:0;
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .item-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;}
+  .item-btn{
+    padding:6px 2px;border-radius:4px;font-size:10.5px;font-weight:800;
+    clip-path:polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    display:flex;align-items:center;justify-content:center;gap:2px;
+    border:1px solid rgba(148,163,184,0.4);
+    box-shadow:inset 0 1px 1px rgba(255,255,255,0.25);
+    transition:.08s;white-space:nowrap;
+  }
+  .item-btn.life{background:linear-gradient(180deg, #9f1239, #4c0519);border-color:#fda4af;color:#ffe4e6;}
+  .item-btn.gold{background:linear-gradient(180deg, #78350f, #3b1704);border-color:#fbbf24;color:#fef08a;}
+  .item-btn.red{background:linear-gradient(180deg, #881337, #3f0618);border-color:#fb7185;color:#fecdd3;}
+  .item-btn.blue{background:linear-gradient(180deg, #1e3a8a, #0f172a);border-color:#60a5fa;color:#bfdbfe;}
+  .item-btn.green{background:linear-gradient(180deg, #065f46, #022c22);border-color:#4ade80;color:#bbf7d0;}
+  .item-btn:disabled{opacity:0.3;cursor:not-allowed;}
+  .item-btn:not(:disabled):active{transform:translateY(2px);filter:brightness(1.2);}
+
+  .input-row{display:flex;gap:6px;}
+  #typeInput{
+    flex:1;padding:9px 12px;border-radius:4px;font-size:15px;font-weight:700;
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;
+    background:#0b1224;color:#fff;border:1.5px solid rgba(56,189,248,0.65);
+    box-shadow:inset 0 2px 6px rgba(0,0,0,0.6);
+  }
+  #typeInput:focus{border-color:#67e8f9;box-shadow:0 0 10px rgba(56,189,248,0.35);}
+  .fire-btn{
+    padding:0 18px;border-radius:4px;font-weight:900;font-size:13px;letter-spacing:0.5px;
+    clip-path:polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+    background:linear-gradient(180deg,#1d4ed8,#0f2557);color:#fff;
+    border:1.5px solid #38bdf8;
+    box-shadow:0 0 10px rgba(56,189,248,0.35);
+  }
+
+  /* Crystal Dodge Screen */
+  .pac-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 12px calc(12px + var(--safe-b));min-height:0;}
+  .pac-board-box{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0;}
+  canvas#pacCanvas{max-width:100%;max-height:100%;border-radius:4px;border:2px solid rgba(56,189,248,0.55);background:#000000;box-shadow:0 0 20px rgba(56,189,248,0.2);}
+
+  /* Wordbook & Ranking */
+  .wb-notice{
+    padding:11px 13px;border-radius:4px;margin-bottom:11px;font-size:13px;font-weight:800;
+    clip-path:polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    background:linear-gradient(180deg, rgba(14,116,144,0.35), rgba(8,47,73,0.45));
+    border:1.5px solid rgba(56,189,248,0.55);color:#e0f2fe;text-align:center;
+  }
+  .wb-controls{display:flex;flex-direction:column;gap:9px;margin-bottom:12px;}
+  .chip-row{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;}
+  .filter-chip{
+    padding:7px 13px;border-radius:4px;font-size:12px;font-weight:800;white-space:nowrap;
+    clip-path:polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    background:linear-gradient(180deg, #1e293b, #0f172a);color:var(--ink-dim);
+    border:1px solid rgba(148,163,184,0.35);
+  }
+  .filter-chip.active{
+    background:linear-gradient(180deg, #1d4ed8, #0f2557);color:#fff;
+    border-color:#38bdf8;box-shadow:0 0 10px rgba(56,189,248,0.35);
+  }
+  .search-input{
+    width:100%;padding:10px 12px;border-radius:4px;font-size:14px;
+    background:#0b1224;color:#fff;border:1.5px solid rgba(148,163,184,0.4);
+  }
+  .wb-list{display:flex;flex-direction:column;gap:9px;}
+  .wb-row{
+    background:linear-gradient(180deg, #1e293b, #0f172a);
+    border:1px solid rgba(148,163,184,0.35);border-radius:4px;
+    clip-path:polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .wb-word{font-family:'Pretendard',sans-serif;font-size:15px;font-weight:700;color:#fff;}
+  .wb-mean{font-size:13px;color:var(--ink-dim);margin-top:2px;}
+  .wb-tag{font-size:11px;color:var(--accent);margin-left:6px;font-weight:700;}
+  .readd-btn{
+    padding:7px 11px;border-radius:4px;font-size:12px;font-weight:800;white-space:nowrap;
+    clip-path:polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    background:linear-gradient(180deg, #9f1239, #4c0519);border:1px solid #fb7185;color:#fff;
+  }
+
+  .rank-tab-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+  .rank-tab{
+    padding:12px 8px;border-radius:10px;font-family:'Jua',sans-serif;font-size:20px;color:#94a3b8;
+    background:linear-gradient(180deg,#1e293b,#0f172a);border:1.5px solid rgba(148,163,184,0.38);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.2),0 3px 0 #090e1a;text-align:center;
+  }
+  .rank-tab.active{
+    color:#ffffff;background:linear-gradient(180deg,#38bdf8,#0284c7);border-color:#bae6fd;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.45),0 3px 0 #075985;
+  }
+  .rank-card{
+    background:linear-gradient(180deg, #1e293b, #0f172a);
+    border:1.5px solid rgba(56,189,248,0.4);border-radius:4px;
+    clip-path:polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+    padding:15px;margin-bottom:12px;
+  }
+  .rank-row{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:12px 0;border-bottom:1px solid rgba(148,163,184,0.18);font-size:24px;font-weight:700;
+  }
+  .rank-row:last-child{border-bottom:none;}
+
+  /* Modal */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(3,6,14,0.85);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:18px;z-index:50;
+  }
+  .modal-bg.open{display:flex;}
+  .modal{
+    width:100%;max-width:380px;
+    background:linear-gradient(180deg, #1e293b, #090e1a);
+    border:2px solid #38bdf8;
+    border-radius:4px;
+    clip-path:polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    padding:18px;display:flex;flex-direction:column;gap:12px;
+    box-shadow:0 0 30px rgba(56,189,248,0.28);
+    max-height:85vh;overflow-y:auto;
+  }
+  .modal h2{margin:0;font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:24px;letter-spacing:1px;text-align:center;}
+  .stat-box{background:rgba(5,8,17,0.7);border:1px solid rgba(148,163,184,0.28);border-radius:4px;padding:11px 13px;display:flex;flex-direction:column;gap:6px;font-size:14px;}
+  .stat-line{display:flex;justify-content:space-between;}
+  .reg-box{
+    background:rgba(6,95,70,0.35);border:1.5px solid #34d399;
+    border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;
+  }
+  .reg-title{font-size:13px;font-weight:800;color:#4ade80;}
+  .reg-list{display:flex;flex-wrap:wrap;gap:6px;}
+  .reg-chip{
+    padding:4px 8px;border-radius:4px;background:rgba(255,255,255,0.1);
+    font-size:12px;font-weight:700;
+  }
+  .modal-btns{display:flex;gap:9px;}
+  .m-btn{
+    flex:1;padding:12px;border-radius:4px;font-weight:800;font-size:14px;
+    clip-path:polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+  .m-btn.primary{background:linear-gradient(180deg,#1d4ed8,#0f2557);border:1.5px solid #38bdf8;color:#fff;}
+  .m-btn.ghost{background:linear-gradient(180deg,#334155,#0f172a);border:1.5px solid rgba(148,163,184,0.45);color:#fff;}
+
+  /* ===== 영어 책 읽기 ===== */
+  .bk-note{font-size:12.5px;color:#94a3b8;line-height:1.55;padding:0 2px 12px;}
+  .bk-list{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(24px + var(--safe-b));}
+  .bk-row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;text-align:left;
+    background:linear-gradient(180deg,#f8fafc,#cbd5e1);border:2px solid #94a3b8;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,0.9), 0 5px 0 #1e293b, 0 8px 14px rgba(0,0,0,0.45);}
+  .bk-row:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,0.9), 0 2px 0 #1e293b;}
+  .bk-main{flex:1;min-width:0;}
+  .bk-t{font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:26px;color:#0f172a;letter-spacing:.5px;text-shadow:0 1px 0 rgba(255,255,255,0.8);}
+  .bk-e{font-size:16px;color:#334155;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bk-bar{height:6px;border-radius:3px;background:rgba(15,23,42,0.22);margin-top:8px;overflow:hidden;}
+  .bk-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#22d3ee,#0284c7);}
+  .bk-pct{font-family:'Do Hyeon',sans-serif;font-size:27px;color:#0f172a;min-width:64px;text-align:right;font-variant-numeric:tabular-nums;}
+
+  .reader-screen{background:radial-gradient(120% 70% at 50% 0%, #101a30 0%, #070c18 65%, #04060c 100%);padding-bottom:0;overflow:hidden;}
+  .rd-head{display:flex;align-items:center;gap:10px;padding:10px 12px;flex-shrink:0;border-bottom:1.5px solid rgba(56,189,248,0.28);}
+  .rd-head .play-back-btn{width:44px;height:40px;font-size:20px;}
+  .rd-title{flex:1;min-width:0;font-family:'Do Hyeon',sans-serif;font-size:22px;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rd-body{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 12px 6px;}
+  .rd-row{display:flex;flex-direction:column;gap:6px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(148,163,184,0.16);}
+  .rd-en{font-family:'Pretendard',sans-serif;font-size:21px;line-height:1.55;color:#93a4bb;letter-spacing:.15px;}
+  .rd-ko{font-family:'Hahmlet',serif;font-size:18px;line-height:1.55;color:#cbd5e1;word-break:keep-all;}
+  .rd-spk{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:6px;width:28px;height:28px;border-radius:50%;
+    background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;font-size:15px;line-height:1;padding:0;}
+  .rd-spk:active{transform:scale(0.92);background:rgba(56,189,248,0.32);}
+  .rd-s b{font-weight:900;color:#ffffff;}
+  .rd-s span.dim{color:#93a4bb;font-weight:400;}
+  .rd-s.active b{color:#67e8f9;font-weight:900;-webkit-text-stroke:0.35px rgba(103,232,249,0.7);text-shadow:0 0 10px rgba(103,232,249,0.65);}
+  .rd-s.active span.dim{color:#93a4bb;}
+  .rd-s.done,.rd-s.done b{color:#ffffff;font-weight:900;-webkit-text-stroke:0.45px rgba(255,255,255,0.85);text-shadow:0 0 6px rgba(255,255,255,0.3);}
+  .rd-row.on .rd-ko{color:#cbd5e1;font-weight:400;}
+  .rd-row.done-row .rd-ko{color:#ffffff;font-weight:700;}
+  .rd-w{cursor:pointer;border-radius:3px;transition:background .12s,color .12s;}
+  .rd-w.sel{background:rgba(250,204,21,0.28);color:#fde047 !important;box-shadow:0 0 0 1px rgba(250,204,21,0.5);}
+  .rd-w.sel b,.rd-w.sel span.dim{color:#fde047 !important;}
+  mark.rd-hi{background:rgba(250,204,21,0.34);color:#fef08a;padding:0 2px;border-radius:3px;font-weight:800;}
+  .rd-tip{display:none;position:absolute;z-index:30;max-width:calc(100% - 16px);align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;
+    background:rgba(15,23,42,0.97);border:1.5px solid rgba(250,204,21,0.75);font-size:16px;color:#f8fafc;box-shadow:0 8px 22px rgba(0,0,0,0.7);}
+  .rd-tip.show{display:flex;}
+  .rd-tip-w{font-weight:800;color:#fde047;flex-shrink:0;}
+  .rd-tip-k{flex:1;min-width:0;color:#e2e8f0;word-break:keep-all;}
+  .rd-tip-x{background:none;color:#94a3b8;font-size:17px;padding:0 4px;flex-shrink:0;}
+  .rd-input-wrap{padding:8px 12px 0;flex-shrink:0;}
+  #rdInput{width:100%;padding:14px 14px;border-radius:12px;border:2px solid rgba(56,189,248,0.55);
+    background:#0b1424;color:#fff;font-size:21px;letter-spacing:.3px;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.4);}
+  #rdInput:disabled{opacity:.45;}
+  #rdInput.err{border-color:#f43f5e;animation:rdShake .18s;}
+  @keyframes rdShake{0%{transform:translateX(0)}50%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+  .rd-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px calc(12px + var(--safe-b));flex-shrink:0;}
+  .rd-nav{padding:10px 18px;border-radius:11px;font-family:'Do Hyeon',sans-serif;font-size:15px;color:#e2e8f0;
+    background:linear-gradient(180deg,#334155,#0f172a);border:2px solid rgba(148,163,184,0.5);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.25), 0 3px 0 #0b1220;}
+  .rd-nav:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.25),0 1px 0 #0b1220;}
+  .rd-page{font-size:13px;color:#94a3b8;font-weight:800;font-variant-numeric:tabular-nums;}
+  .lobby-hero{position:relative;}
+  .nick-pill{
+    position:absolute;left:12px;top:10px;z-index:5;
+    display:inline-flex;align-items:center;gap:5px;
+    padding:7px 12px;border-radius:12px;
+    background:rgba(15,23,42,0.82);border:1.5px solid rgba(148,163,184,0.45);
+    backdrop-filter:blur(6px);
+    color:#f8fafc;font-size:14px;font-weight:800;max-width:44%;
+  }
+  .nick-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .nick-pill:active{transform:scale(0.95);background:rgba(51,65,85,0.95);}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <!-- 1. Lobby (Main Menu) -->
+  <div class="screen active" id="scrLobby">
+    <div class="section">
+      <div class="lobby-hero">
+        <button class="nick-pill" id="btnNickname" type="button">👤 <span id="nickText">닉네임 설정</span> ✎</button>
+        <h1>Word War Fight</h1>
+        <div class="lobby-sub-logo">단어부시기</div>
+      </div>
+
+      <div class="menu-stack">
+        <button class="menu-btn jelly start-center" id="btnOpenDiff">
+          <span class="start-title">게임시작</span>
+        </button>
+
+        <button class="menu-btn jelly crystal" id="btnOpenPac">
+          <div class="menu-left">
+            <div class="menu-title">💎 크리스탈모으기</div>
+            <div class="menu-sub">상점에 필요한 크리스탈을 획득할 수 있습니다</div>
+          </div>
+        </button>
+
+        <button class="menu-btn jelly shop" id="btnOpenShop">
+          <div class="menu-left">
+            <div class="menu-title">🛒 우주 상점</div>
+          </div>
+        </button>
+
+        <button class="menu-btn jelly wordbook" id="btnOpenWordbook">
+          <div class="menu-left">
+            <div class="menu-title">📖 나의 단어장</div>
+          </div>
+        </button>
+
+        <button class="menu-btn jelly books" id="btnOpenBooks">
+          <div class="menu-left">
+            <div class="menu-title">📚 영어 책 읽기</div>
+          </div>
+        </button>
+
+        <button class="menu-btn jelly record" id="btnOpenRecord">
+          <div class="menu-left">
+            <div class="menu-title">📊 내 기록</div>
+          </div>
+        </button>
+
+        <button class="menu-btn jelly rank" id="btnOpenRank">
+          <div class="menu-left">
+            <div class="menu-title">🏆 랭킹</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Difficulty Select Screen -->
+  <div class="screen" id="scrDiff">
+    <div class="section">
+      <div class="sub-header">
+        <button class="back-btn" data-back="scrLobby">←</button>
+        <h2 class="section-title">🚀 난이도 선택</h2>
+      </div>
+      <div class="card-list" id="diffList"></div>
+    </div>
+  </div>
+
+  <!-- 3. Shop Screen -->
+  <div class="screen" id="scrShop">
+    <div class="section">
+      <div class="sub-header" style="justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="back-btn" data-back="scrLobby">←</button>
+          <h2 class="section-title">🛒 우주 상점</h2>
+        </div>
+        <div class="pill crystal" style="font-size:15px;padding:6px 12px;">💎 <span id="shopCrystals">0</span></div>
+      </div>
+      <div class="card-list" id="shopGrid"></div>
+    </div>
+  </div>
+
+  <!-- 4. Play (Typing Defense) -->
+  <div class="screen play-screen" id="scrPlay">
+    <div class="play-hud">
+      <button class="play-back-btn" id="btnExitPlay">←</button>
+      <div class="hearts" id="playHearts">❤️❤️❤️</div>
+      <div class="play-stats">
+        <span class="lv-badge" id="playLevel">LV 1</span>
+        <span>🏆 <span id="playScore">0</span></span>
+      </div>
+    </div>
+
+    <div class="arena-wrap" id="arenaWrap">
+      <canvas id="arena"></canvas>
+      <div class="effects-bar" id="effectsBar"></div>
+      <div class="toast-banner" id="toastBanner"></div>
+    </div>
+
+    <div class="play-controls">
+      <div class="item-row" id="itemRow">
+        <button class="item-btn life" data-item="life">❤️ 생명 <span id="cntLife">0</span></button>
+        <button class="item-btn gold" data-item="gold">🟡 황금 <span id="cntGold">0</span></button>
+        <button class="item-btn red" data-item="red">🔴 레드 <span id="cntRed">0</span></button>
+        <button class="item-btn blue" data-item="blue">🔵 블루 <span id="cntBlue">0</span></button>
+        <button class="item-btn green" data-item="green">🟢 그린 <span id="cntGreen">0</span></button>
+      </div>
+      <div class="input-row">
+        <input id="typeInput" type="email" inputmode="email" lang="en" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="영어 단어를 입력하세요">
+        <button class="fire-btn" id="btnFire">지움</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Missile Dodge Crystal Collector -->
+  <div class="screen play-screen" id="scrPac">
+    <div class="play-hud">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="play-back-btn" id="btnExitPac">←</button>
+        <div class="pill crystal" style="font-size:15px;padding:6px 11px;">보유 💎 <span id="pacTotalCrystals">0</span></div>
+      </div>
+      <div class="hearts" id="pacHearts">❤️❤️❤️</div>
+      <div class="play-stats">
+        <span class="lv-badge" id="pacStage">LV 1</span>
+        <span style="color:var(--crystal);">💎 <span id="pacEarned">0</span></span>
+      </div>
+    </div>
+    <div class="arena-wrap" id="dodgeWrap" style="touch-action:none;">
+      <canvas id="pacCanvas"></canvas>
+      <div id="dodgeReadyOverlay" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(6,11,29,0.58);backdrop-filter:blur(3px);z-index:15;padding:20px;">
+        <div style="font-family:'Jua',sans-serif;font-size:28px;color:#fff;text-align:center;text-shadow:0 3px 8px rgba(0,0,0,0.5);">🚀 미사일 피하기</div>
+        <div style="font-size:15px;color:#e0f2fe;text-align:center;line-height:1.45;">화면을 터치해 가상 조이셔틀로<br>360도 움직여 미사일은 피하고 💎를 모으세요!</div>
+        <button id="btnStartDodge" class="jelly" style="padding:18px 46px;font-family:'Jua',sans-serif;font-size:28px;color:#fff;background:linear-gradient(180deg,#22d3ee,#0284c7);border-color:rgba(186,230,253,0.8);">게임시작</button>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--ink-dim);padding:7px 10px calc(8px + var(--safe-b));background:rgba(10,16,38,0.95);border-top:1px solid rgba(255,255,255,0.12);flex-shrink:0;">
+      🕹️ 화면을 터치해 가상 조이셔틀로 360도 이동하며 💎를 모으세요!
+    </div>
+  </div>
+
+  <!-- 6. Wordbook -->
+  <div class="screen" id="scrWordbook">
+    <div class="section">
+      <div class="sub-header">
+        <button class="back-btn" data-back="scrLobby">←</button>
+        <h2 class="section-title">📖 나의 단어장</h2>
+      </div>
+      <div class="wb-notice">100번 이상 터진 단어만 등록됩니다.</div>
+      <div class="wb-controls">
+        <div class="chip-row" id="wbCatRow"></div>
+        <input class="search-input" id="wbSearch" type="text" placeholder="단어나 뜻 검색...">
+      </div>
+      <div class="wb-list" id="wbList"></div>
+    </div>
+  </div>
+
+  <!-- 7. My Record -->
+  <div class="screen" id="scrRecord">
+    <div class="section">
+      <div class="sub-header">
+        <button class="back-btn" data-back="scrLobby">←</button>
+        <h2 class="section-title">📊 내 기록</h2>
+      </div>
+      <div class="rank-card" id="recordSummary"></div>
+      <div class="rank-card" id="recordCats"></div>
+      <div class="rank-card" id="recordBooks"></div>
+    </div>
+  </div>
+
+  <!-- 7-2. Ranking -->
+  <div class="screen" id="scrRank">
+    <div class="section">
+      <div class="sub-header">
+        <button class="back-btn" data-back="scrLobby">←</button>
+        <h2 class="section-title">🏆 랭킹</h2>
+      </div>
+      <div class="rank-tab-row" id="rankTabRow">
+        <button class="rank-tab active" data-rtab="score">🎯 점수 랭킹</button>
+        <button class="rank-tab" data-rtab="word">📖 단어장 랭킹</button>
+      </div>
+      <div class="rank-card" id="rankBoard"></div>
+    </div>
+  </div>
+
+  <!-- 8. English Book Library -->
+  <div class="screen" id="scrBooks">
+    <div class="section">
+      <div class="sub-header">
+        <button class="back-btn" data-back="scrLobby">←</button>
+        <h2 class="section-title">📚 영어 책 읽기</h2>
+      </div>
+      <div class="bk-note">영어 문장을 한 글자씩 치면 친 만큼 굵게 표시됩니다. 오른쪽엔 한국어 해석이 같이 있어요.</div>
+      <div class="bk-list" id="bkList"></div>
+    </div>
+  </div>
+
+  <!-- 9. Reader -->
+  <div class="screen reader-screen" id="scrReader">
+    <div class="rd-head">
+      <button class="play-back-btn" id="btnExitReader">←</button>
+      <div class="rd-title" id="rdTitle">책</div>
+      <div class="pill" id="rdPct">0%</div>
+    </div>
+    <div class="rd-body" id="rdBody">
+      <div class="rd-tip" id="rdTip">
+        <span class="rd-tip-w" id="rdTipW"></span>
+        <span class="rd-tip-k" id="rdTipK"></span>
+        <button class="rd-tip-x" id="rdTipX" type="button">✕</button>
+      </div>
+    </div>
+    <div class="rd-input-wrap">
+      <input id="rdInput" type="text" lang="en" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="영어 문장을 그대로 치세요" disabled>
+    </div>
+    <div class="rd-foot">
+      <button class="rd-nav" id="rdPrev">◀ 이전</button>
+      <div class="rd-page" id="rdPage">1 / 1</div>
+      <button class="rd-nav" id="rdNext">다음 ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nickname Modal -->
+<div class="modal-bg" id="nickModal">
+  <div class="modal">
+    <h2>👤 닉네임을 입력하시오</h2>
+    <div style="font-size:14px;color:var(--ink-dim);margin-bottom:12px;text-align:center;">랭킹 시스템 동기화에 사용할 닉네임이에요</div>
+    <input id="nickInput" type="text" maxlength="12" placeholder="예: 화랑관장" style="width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.6);background:#0b1424;color:#fff;font-size:17px;font-weight:700;margin-bottom:14px;text-align:center;">
+    <div class="modal-btns">
+      <button class="m-btn ghost" id="btnCancelNick">취소</button>
+      <button class="m-btn primary" id="btnSaveNick">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over Modal -->
+<div class="modal-bg" id="gameOverModal">
+  <div class="modal">
+    <h2 id="goTitle">🛸 방어 종료!</h2>
+    <div class="stat-box" id="goStats"></div>
+    <div class="reg-box" id="goRegBox" style="display:none;"></div>
+    <div class="modal-btns">
+      <button class="m-btn ghost" id="btnGoLobby">대기실</button>
+      <button class="m-btn primary" id="btnGoRetry">다시 하기</button>
+    </div>
+  </div>
+</div>
+
+<script src="words.js"></script>
+<script src="index.js"></script>
+<script>
+(() => {
+  const DIFF_CATS = [
+    { id: 'elem', name: '초등', cls: 'd-elem', short: '초등' },
+    { id: 'mid',  name: '중등', cls: 'd-mid',  short: '중등' },
+    { id: 'high', name: '고등', cls: 'd-high', short: '고등' },
+    { id: 'conv', name: '회화', cls: 'd-conv', short: '회화' },
+    { id: 'sent', name: '문장', cls: 'd-sent', short: '문장' }
+  ];
+  const WORD_CATS = ['elem', 'mid', 'high', 'conv'];
+  const ALL_SCORE_CATS = ['elem', 'mid', 'high', 'conv', 'sent'];
+  const MASTER_GOAL = 100;
+  const ITEM_PRICE = 200;
+  const HEART_PRICE = 100;
+  const MAX_HEARTS_CAP = 10;
+  const MAX_LIFE_CAP = 50;
+  const MAX_ITEM_CAP = 20;
+
+  const lsGet = (k, def) => {
+    try { const v = localStorage.getItem(k); return v === null ? def : v; } catch { return def; }
+  };
+  const lsSet = (k, v) => {
+    try { localStorage.setItem(k, String(v)); } catch {}
+  };
+  const lsGetJSON = (k, def) => {
+    try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; }
+  };
+  const lsSetJSON = (k, obj) => {
+    try { localStorage.setItem(k, JSON.stringify(obj)); } catch {}
+  };
+
+  let state = {
+    nickname: lsGet('vg_nickname', ''),
+    crystals: parseInt(lsGet('vg_coins', '0'), 10) || 0,
+    maxHearts: Math.min(MAX_HEARTS_CAP, Math.max(3, parseInt(lsGet('vg_max_hearts', '3'), 10) || 3)),
+    inv: {
+      life: (() => {
+        const saved = lsGet('vg_inv_life', null);
+        if (saved !== null) return parseInt(saved, 10) || 0;
+        const oldH = parseInt(lsGet('vg_max_hearts', '3'), 10) || 3;
+        return Math.max(0, Math.min(MAX_HEARTS_CAP, oldH - 3));
+      })(),
+      gold: parseInt(lsGet('vg_inv_gold', '0'), 10) || 0,
+      red: parseInt(lsGet('vg_inv_red', '0'), 10) || 0,
+      blue: parseInt(lsGet('vg_inv_blue', '0'), 10) || 0,
+      green: parseInt(lsGet('vg_inv_green', '0'), 10) || 0
+    },
+    best: {
+      elem: parseInt(lsGet('vg_best_elem', '0'), 10) || 0,
+      mid:  parseInt(lsGet('vg_best_mid', '0'), 10) || 0,
+      high: parseInt(lsGet('vg_best_high', '0'), 10) || 0,
+      conv: parseInt(lsGet('vg_best_conv', '0'), 10) || 0,
+      sent: parseInt(lsGet('vg_best_sent', '0'), 10) || 0
+    },
+    prog: {
+      elem: lsGetJSON('vg_prog_elem', {}),
+      mid:  lsGetJSON('vg_prog_mid', {}),
+      high: lsGetJSON('vg_prog_high', {}),
+      conv: lsGetJSON('vg_prog_conv', {})
+    }
+  };
+
+  function saveCrystals() { lsSet('vg_coins', state.crystals); }
+  function saveHearts() { lsSet('vg_max_hearts', state.maxHearts); }
+  function saveInv(k) { lsSet('vg_inv_' + k, state.inv[k]); }
+  function saveBest(cat) { lsSet('vg_best_' + cat, state.best[cat]); syncRanking(); }
+  function saveProg(cat) { lsSetJSON('vg_prog_' + cat, state.prog[cat]); }
+
+  const FIREBASE_DB_URL = 'https://word-war-fight-default-rtdb.asia-southeast1.firebasedatabase.app';
+  function getPlayerId() {
+    let pid = lsGet('wwf_player_id', '');
+    if (!pid) {
+      pid = 'wwf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      lsSet('wwf_player_id', pid);
+    }
+    return pid;
+  }
+  function buildRankPayload() {
+    return {
+      nickname: (state.nickname || '익명').slice(0, 24),
+      totalBest: ALL_SCORE_CATS.reduce((s, c) => s + (state.best[c] || 0), 0),
+      best: { ...state.best },
+      masteredCount: totalMastered(),
+      updatedAt: Date.now()
+    };
+  }
+  async function syncRanking() {
+    if (!state.nickname) return false;
+    const pid = getPlayerId();
+    const payload = buildRankPayload();
+    try {
+      const r = await fetch(`${FIREBASE_DB_URL}/rankings/${encodeURIComponent(pid)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (r.ok) return true;
+    } catch {}
+    try {
+      const r2 = await fetch('api/rank', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId: pid, ...payload })
+      });
+      return r2.ok;
+    } catch {
+      return false;
+    }
+  }
+  async function fetchRankings() {
+    try {
+      const r = await fetch(`${FIREBASE_DB_URL}/rankings.json`);
+      if (r.ok) {
+        const d = await r.json();
+        return d && typeof d === 'object' ? d : {};
+      }
+    } catch {}
+    try {
+      const r2 = await fetch('api/rank');
+      if (r2.ok) {
+        const j = await r2.json();
+        if (j && j.ok && j.rankings && typeof j.rankings === 'object') return j.rankings;
+      }
+    } catch {}
+    return null;
+  }
+
+  function totalMastered(cat) {
+    if (cat) {
+      const p = state.prog[cat] || {};
+      return Object.values(p).filter(c => c >= MASTER_GOAL).length;
+    }
+    return WORD_CATS.reduce((s, c) => s + totalMastered(c), 0);
+  }
+  function totalWordCount(cat) {
+    if (cat) return (window.GAME_WORDS[cat] || []).length;
+    return WORD_CATS.reduce((s, c) => s + totalWordCount(c), 0);
+  }
+
+  let audioCtx = null;
+  function getAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  const mechPool = [0, 1, 2].map(() => {
+    const a = new Audio('btn_mech.mp3');
+    a.preload = 'auto';
+    a.volume = 0.85;
+    return a;
+  });
+  let mechIdx = 0;
+  function popSound() {
+    try {
+      const a = mechPool[mechIdx % mechPool.length];
+      mechIdx += 1;
+      a.currentTime = 0;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch {}
+  }
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.disabled || btn.classList.contains('rd-spk')) return;
+    popSound(380, 820, 0.7, 0.055);
+  }, true);
+  let ttsAudio = null;
+  function speakSys(q) {
+    try {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(q);
+      u.lang = 'en-US';
+      u.rate = 0.96;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function speakEn(text) {
+    try {
+      const q = String(text || '').trim();
+      if (!q) return;
+      if (!(window.initialData && window.initialData.tts)) {
+        speakSys(q);
+        return;
+      }
+      if (!ttsAudio) ttsAudio = new Audio();
+      ttsAudio.pause();
+      ttsAudio.onerror = () => speakSys(q);
+      ttsAudio.src = 'api/tts?q=' + encodeURIComponent(q);
+      ttsAudio.currentTime = 0;
+      const p = ttsAudio.play();
+      if (p && p.catch) p.catch(() => speakSys(q));
+    } catch (e) {}
+  }
+  function bigBoomSound() {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const shaper = ctx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i * 2) / 256 - 1;
+        curve[i] = Math.tanh(x * 3.0);
+      }
+      shaper.curve = curve;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(1.0, now);
+      shaper.connect(master);
+      master.connect(ctx.destination);
+
+      [[95, 22, 0.75, 'sine', 0.55], [140, 28, 0.65, 'triangle', 0.38], [195, 36, 0.55, 'sawtooth', 0.22]].forEach(([f1, f2, dur, tp, vol]) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = tp;
+        o.frequency.setValueAtTime(f1, now);
+        o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.02);
+        o.connect(g); g.connect(shaper);
+        o.start(now); o.stop(now + dur + 0.03);
+      });
+
+      const len = Math.floor(ctx.sampleRate * 0.68);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.15);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1600, now);
+      lp.frequency.exponentialRampToValueAtTime(140, now + 0.65);
+      const gn = ctx.createGain();
+      gn.gain.setValueAtTime(0.75, now);
+      gn.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+      src.connect(lp); lp.connect(gn); gn.connect(shaper);
+      src.start(now);
+    } catch (e) {}
+  }
+  function boomSound() {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Soft waveshaper for rich analog-like crunch
+      const shaper = ctx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i * 2) / 256 - 1;
+        curve[i] = Math.tanh(x * 2.4);
+      }
+      shaper.curve = curve;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.8, now);
+      shaper.connect(master);
+      master.connect(ctx.destination);
+
+      // 1) Quick laser impact chirp (0.00s)
+      const lz = ctx.createOscillator();
+      const lzg = ctx.createGain();
+      lz.type = 'triangle';
+      lz.frequency.setValueAtTime(920, now);
+      lz.frequency.exponentialRampToValueAtTime(210, now + 0.055);
+      lzg.gain.setValueAtTime(0.28, now);
+      lzg.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      lz.connect(lzg); lzg.connect(master);
+      lz.start(now); lz.stop(now + 0.065);
+
+      // 2) Multi-layered dissonant sub-bass chord punch (3 layers)
+      [[135, 28, 0.35, 'sine', 0.42], [176, 36, 0.32, 'triangle', 0.28], [228, 44, 0.28, 'sawtooth', 0.16]].forEach(([f1, f2, dur, tp, vol]) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = tp;
+        o.frequency.setValueAtTime(f1, now + 0.02);
+        o.frequency.exponentialRampToValueAtTime(f2, now + 0.02 + dur);
+        g.gain.setValueAtTime(vol, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.03 + dur);
+        o.connect(g); g.connect(shaper);
+        o.start(now + 0.02); o.stop(now + 0.04 + dur);
+      });
+
+      // 3) High-mid debris crackle burst
+      const len1 = Math.floor(ctx.sampleRate * 0.24);
+      const buf1 = ctx.createBuffer(1, len1, ctx.sampleRate);
+      const d1 = buf1.getChannelData(0);
+      for (let i = 0; i < len1; i++) d1[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len1, 1.4);
+      const src1 = ctx.createBufferSource(); src1.buffer = buf1;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+      bp.frequency.setValueAtTime(1900, now + 0.02);
+      bp.frequency.exponentialRampToValueAtTime(380, now + 0.25);
+      const g1 = ctx.createGain();
+      g1.gain.setValueAtTime(0.5, now + 0.02);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      src1.connect(bp); bp.connect(g1); g1.connect(shaper);
+      src1.start(now + 0.02);
+
+      // 4) Deep long rumble tail (0.04s ~ 0.48s)
+      const len2 = Math.floor(ctx.sampleRate * 0.44);
+      const buf2 = ctx.createBuffer(1, len2, ctx.sampleRate);
+      const d2 = buf2.getChannelData(0);
+      for (let i = 0; i < len2; i++) d2[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len2, 1.8);
+      const src2 = ctx.createBufferSource(); src2.buffer = buf2;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(520, now + 0.04);
+      lp.frequency.exponentialRampToValueAtTime(85, now + 0.46);
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.65, now + 0.04);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      src2.connect(lp); lp.connect(g2); g2.connect(shaper);
+      src2.start(now + 0.04);
+    } catch {}
+  }
+  function coinSound(isGold) {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = isGold ? [988, 1319, 1661] : [988, 1319];
+      notes.forEach((f, idx) => {
+        const t = now + idx * 0.055;
+        const dur = idx === notes.length - 1 ? 0.16 : 0.06;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.32, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + dur + 0.01);
+      });
+    } catch {}
+  }
+  function beep(freq, dur = 0.08, type = 'sine', vol = 0.22) {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch {}
+  }
+
+  function refreshTopbar() {
+    const m = totalMastered();
+    const mm = document.getElementById('menuMastered');
+    if (mm) mm.textContent = m.toLocaleString();
+    const nt = document.getElementById('nickText');
+    if (nt) nt.textContent = state.nickname || '닉네임 설정';
+    const sc = document.getElementById('shopCrystals');
+    if (sc) sc.textContent = state.crystals.toLocaleString();
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    refreshTopbar();
+    if (id === 'scrDiff') renderDiffList();
+    if (id === 'scrShop') renderShop();
+    if (id === 'scrWordbook') renderWordbook();
+    if (id === 'scrRecord') renderMyRecord();
+    if (id === 'scrRank') renderRanking();
+    if (id === 'scrBooks') renderBookList();
+  }
+
+  document.getElementById('btnOpenDiff').addEventListener('click', () => showScreen('scrDiff'));
+  document.getElementById('btnOpenPac').addEventListener('click', () => startPacGame());
+  document.getElementById('btnOpenShop').addEventListener('click', () => showScreen('scrShop'));
+  document.getElementById('btnOpenWordbook').addEventListener('click', () => showScreen('scrWordbook'));
+  document.getElementById('btnOpenRecord').addEventListener('click', () => showScreen('scrRecord'));
+  document.getElementById('btnOpenRank').addEventListener('click', () => showScreen('scrRank'));
+  document.getElementById('btnOpenBooks').addEventListener('click', () => showScreen('scrBooks'));
+  document.querySelectorAll('.back-btn').forEach(btn => {
+    btn.addEventListener('click', () => showScreen(btn.dataset.back));
+  });
+
+  function renderDiffList() {
+    refreshTopbar();
+    const listEl = document.getElementById('diffList');
+    listEl.innerHTML = '';
+    DIFF_CATS.forEach(c => {
+      const card = document.createElement('button');
+      card.className = `diff-card jelly ${c.cls}`;
+      card.innerHTML = `
+        <div class="diff-name">${c.name}</div>
+        <div class="diff-sub">최고 ${state.best[c.id].toLocaleString()}점</div>
+      `;
+      card.addEventListener('click', () => startGame(c.id));
+      listEl.appendChild(card);
+    });
+  }
+
+  function renderShop() {
+    refreshTopbar();
+    const shop = document.getElementById('shopGrid');
+    shop.innerHTML = '';
+    const items = [
+      { key: 'life',  cls: 's-heart', name: '❤️ 생명+1', desc: '게임 중 버튼으로 생명 충전 (보유 최대 50개 · 한 판 최대 10개)', own: `${state.inv.life}/50`, disabled: state.inv.life >= MAX_LIFE_CAP || state.crystals < HEART_PRICE, btnText: state.inv.life >= MAX_LIFE_CAP ? '최대' : '100 💎 구매' },
+      { key: 'gold',  cls: 's-gold',  name: '🟡 황금페인트', desc: '화면 내 단어 전체 삭제 (한 판당 최대 2회)', own: `${state.inv.gold}/20`, disabled: state.inv.gold >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.gold >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' },
+      { key: 'red',   cls: 's-red',   name: '🔴 레드페인트', desc: '10초간 화면 전체 얼음(정지) (한 판당 최대 2회)', own: `${state.inv.red}/20`, disabled: state.inv.red >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.red >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' },
+      { key: 'blue',  cls: 's-blue',  name: '🔵 블루페인트', desc: '10초간 속도 1/2 슬로우 (한 판당 최대 2회)', own: `${state.inv.blue}/20`, disabled: state.inv.blue >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.blue >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' },
+      { key: 'green', cls: 's-green', name: '🟢 그린페인트', desc: '10초간 하단 파이어 라인 생성 (한 판당 최대 2회)', own: `${state.inv.green}/20`, disabled: state.inv.green >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.green >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' }
+    ];
+    items.forEach(it => {
+      const div = document.createElement('div');
+      div.className = `shop-item jelly ${it.cls}`;
+      div.innerHTML = `
+        <div class="shop-name">${it.name} <span class="shop-own">${it.own}</span></div>
+        <div class="shop-desc">${it.desc}</div>
+        <button class="buy-btn" ${it.disabled ? 'disabled' : ''}>${it.btnText}</button>
+      `;
+      div.querySelector('.buy-btn').addEventListener('click', () => buyItem(it.key));
+      shop.appendChild(div);
+    });
+  }
+
+  function buyItem(key) {
+    if (key === 'life') {
+      if (state.inv.life >= MAX_LIFE_CAP || state.crystals < HEART_PRICE) return;
+      state.crystals -= HEART_PRICE;
+      state.inv.life += 1;
+      saveCrystals(); saveInv('life');
+    } else {
+      if (state.inv[key] >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE) return;
+      state.crystals -= ITEM_PRICE;
+      state.inv[key] += 1;
+      saveCrystals(); saveInv(key);
+    }
+    beep(660, 0.1, 'triangle');
+    renderShop();
+  }
+
+  // Wordbook
+  let wbCat = 'all';
+  document.getElementById('wbSearch').addEventListener('input', renderWordbook);
+
+  function renderWordbookTabs() {
+    const row = document.getElementById('wbCatRow');
+    const tabs = [
+      { id: 'all', label: `전체 ${totalMastered().toLocaleString()}/${totalWordCount().toLocaleString()}` },
+      ...WORD_CATS.map(id => {
+        const c = DIFF_CATS.find(x => x.id === id);
+        return { id, label: `${c.short} ${totalMastered(id).toLocaleString()}/${totalWordCount(id).toLocaleString()}` };
+      })
+    ];
+    row.innerHTML = '';
+    tabs.forEach(t => {
+      const b = document.createElement('button');
+      b.className = 'filter-chip' + (wbCat === t.id ? ' active' : '');
+      b.textContent = t.label;
+      b.addEventListener('click', () => {
+        wbCat = t.id;
+        renderWordbook();
+      });
+      row.appendChild(b);
+    });
+  }
+
+  function renderWordbook() {
+    renderWordbookTabs();
+    const q = document.getElementById('wbSearch').value.trim().toLowerCase();
+    const listEl = document.getElementById('wbList');
+    const targetCats = wbCat === 'all' ? WORD_CATS : [wbCat];
+    const catNameMap = { elem: '초등', mid: '중등', high: '고등', conv: '회화' };
+    const rows = [];
+
+    targetCats.forEach(cat => {
+      const prog = state.prog[cat] || {};
+      const dict = window.GAME_WORDS[cat] || [];
+      const meanMap = {};
+      dict.forEach(([w, m]) => { meanMap[w] = m; });
+      Object.entries(prog).forEach(([w, cnt]) => {
+        if (cnt < MASTER_GOAL) return;
+        const mean = meanMap[w] || '';
+        if (q && !w.toLowerCase().includes(q) && !mean.toLowerCase().includes(q)) return;
+        rows.push({ cat, w, mean });
+      });
+    });
+
+    listEl.innerHTML = '';
+    if (!rows.length) {
+      listEl.innerHTML = `<div style="text-align:center;color:var(--ink-dim);padding:32px 10px;font-size:14px;">아직 등록된 단어가 없어요.<br>단어를 100번 터뜨리면 자동으로 여기에 등록됩니다!</div>`;
+      return;
+    }
+
+    rows.slice(0, 150).forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'wb-row';
+      div.innerHTML = `
+        <div>
+          <div class="wb-word">${r.w}<span class="wb-tag">${catNameMap[r.cat]}</span></div>
+          <div class="wb-mean">${r.mean}</div>
+        </div>
+        <button class="readd-btn">다시 게임에 넣기</button>
+      `;
+      div.querySelector('.readd-btn').addEventListener('click', () => {
+        delete state.prog[r.cat][r.w];
+        saveProg(r.cat);
+        renderWordbook();
+        refreshTopbar();
+      });
+      listEl.appendChild(div);
+    });
+  }
+
+  // My Record & Ranking
+  function renderMyRecord() {
+    const mTotal = totalMastered();
+    const wTotal = totalWordCount();
+    document.getElementById('recordSummary').innerHTML = `
+      <div style="font-family:'Jua',sans-serif;font-size:28px;margin-bottom:10px;color:#a5f3fc;">📌 나의 종합 기록</div>
+      <div class="rank-row"><span>단어장 등록 수</span><strong>${mTotal.toLocaleString()} / ${wTotal.toLocaleString()}개</strong></div>
+      <div class="rank-row"><span>보유 크리스탈</span><strong>💎 ${state.crystals.toLocaleString()}</strong></div>
+    `;
+    document.getElementById('recordCats').innerHTML = `
+      <div style="font-family:'Jua',sans-serif;font-size:28px;margin-bottom:10px;color:var(--accent);">🎯 난이도별 최고 점수</div>
+      ${ALL_SCORE_CATS.map(c => {
+        const label = DIFF_CATS.find(x => x.id === c).name;
+        return `<div class="rank-row"><span>${label}</span><strong>${state.best[c].toLocaleString()}점</strong></div>`;
+      }).join('')}
+    `;
+    const idx = window.__BOOK_INDEX || [];
+    const reading = idx.map(b => ({ title: b.title, pr: getBookProgress(b.slug) })).filter(x => x.pr.pct > 0 || x.pr.si > 0);
+    document.getElementById('recordBooks').innerHTML = `
+      <div style="font-family:'Jua',sans-serif;font-size:28px;margin-bottom:10px;color:#7dd3fc;">📚 영어 책 읽기 기록</div>
+      ${reading.length
+        ? reading.map(x => `<div class="rank-row"><span>${rdEsc(x.title)}</span><strong>${x.pr.pct}%</strong></div>`).join('')
+        : `<div style="font-size:20px;color:var(--ink-dim);">아직 읽기 시작한 책이 없어요.</div>`
+      }
+    `;
+  }
+
+  let rankTab = 'score';
+  let rankCache = null;
+  document.getElementById('rankTabRow').addEventListener('click', e => {
+    const btn = e.target.closest('.rank-tab');
+    if (!btn) return;
+    rankTab = btn.dataset.rtab || 'score';
+    document.querySelectorAll('#rankTabRow .rank-tab').forEach(c => c.classList.toggle('active', c === btn));
+    renderRanking(true);
+  });
+
+  function drawRankingBoard(list, statusMsg) {
+    const board = document.getElementById('rankBoard');
+    const myPid = getPlayerId();
+    const medals = ['🥇', '🥈', '🥉'];
+    const isScore = rankTab === 'score';
+    const title = isScore
+      ? `<div style="font-family:'Jua',sans-serif;font-size:28px;margin-bottom:10px;color:var(--accent);">🏆 전체 합산 점수 랭킹</div>`
+      : `<div style="font-family:'Jua',sans-serif;font-size:28px;margin-bottom:10px;color:#a5f3fc;">📖 단어장 등록 랭킹</div>`;
+
+    const rowsHtml = list.slice(0, 50).map((it, idx) => {
+      const badge = medals[idx] || `${idx + 1}위`;
+      const isMe = it.pid === myPid;
+      const name = rdEsc(it.nickname || '익명');
+      const val = isScore
+        ? `${Number(it.totalBest || 0).toLocaleString()}점`
+        : `${Number(it.masteredCount || 0).toLocaleString()}개`;
+      const hi = isMe ? ' style="background:rgba(56,189,248,0.18);border:1.5px solid rgba(56,189,248,0.65);border-radius:10px;padding:10px 12px;"' : '';
+      return `<div class="rank-row"${hi}><span>${badge} · ${name}${isMe ? ' <small style="color:#38bdf8;">(나)</small>' : ''}</span><strong>${val}</strong></div>`;
+    }).join('');
+
+    const foot = statusMsg
+      ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);font-size:15px;color:var(--ink-dim);line-height:1.45;">${statusMsg}</div>`
+      : '';
+    board.innerHTML = title + (rowsHtml || `<div style="font-size:16px;color:var(--ink-dim);padding:12px 0;">아직 등록된 기록이 없어요.</div>`) + foot;
+  }
+
+  async function renderRanking(useCacheOnly) {
+    const myPid = getPlayerId();
+    const myEntry = { pid: myPid, ...buildRankPayload() };
+    const buildSorted = (map) => {
+      const merged = { ...(map || {}), [myPid]: myEntry };
+      const arr = Object.entries(merged).map(([pid, v]) => ({ pid, ...(v || {}) }));
+      if (rankTab === 'score') {
+        arr.sort((a, b) => (b.totalBest || 0) - (a.totalBest || 0) || (b.masteredCount || 0) - (a.masteredCount || 0));
+      } else {
+        arr.sort((a, b) => (b.masteredCount || 0) - (a.masteredCount || 0) || (b.totalBest || 0) - (a.totalBest || 0));
+      }
+      return arr;
+    };
+
+    if (useCacheOnly && rankCache) {
+      drawRankingBoard(buildSorted(rankCache), '실시간 파이어베이스 랭킹 연동 중');
+      return;
+    }
+
+    drawRankingBoard(buildSorted(rankCache), '실시간 순위 불러오는 중...');
+    await syncRanking();
+    const remote = await fetchRankings();
+    if (remote) {
+      rankCache = remote;
+      drawRankingBoard(buildSorted(remote), `총 ${Object.keys({ ...remote, [myPid]: myEntry }).length}명 참여 중 · 실시간 동기화됨`);
+    } else {
+      drawRankingBoard(buildSorted(rankCache), '파이어베이스 연결 대기 중 (규칙 게시 후 다시 열어 보세요)');
+    }
+  }
+
+  // ==================== TYPING DEFENSE GAME ====================
+  const canvas = document.getElementById('arena');
+  const ctx = canvas.getContext('2d');
+  const arenaWrap = document.getElementById('arenaWrap');
+  const typeInput = document.getElementById('typeInput');
+  const appRoot = document.getElementById('appRoot');
+
+  let game = null;
+  let rafId = null;
+  let lastModalMode = 'typing';
+
+  function syncViewportHeight() {
+    const ae = document.activeElement;
+    const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+    if (!isTyping) {
+      const baseH = window.innerHeight || (window.visualViewport ? window.visualViewport.height : 0);
+      if (baseH > 100) {
+        appRoot.style.maxWidth = Math.min(window.innerWidth || 9999, Math.round(baseH * 9 / 16)) + 'px';
+      }
+    }
+    if (window.visualViewport) {
+      appRoot.style.height = window.visualViewport.height + 'px';
+    }
+    resizeCanvas();
+  }
+  syncViewportHeight();
+
+  function resizeCanvas() {
+    const r = arenaWrap.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(300, Math.floor(r.width * dpr));
+    canvas.height = Math.max(140, Math.floor(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (game) {
+      game.w = r.width;
+      game.h = r.height;
+    }
+  }
+  window.addEventListener('resize', syncViewportHeight);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewportHeight);
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toastBanner');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function normText(s, isSent) {
+    let t = s.trim().toLowerCase();
+    if (isSent) t = t.replace(/[.!?]+$/, '').trim();
+    else t = t.replace(/\s+/g, '');
+    return t;
+  }
+
+  function pickPool(cat) {
+    const raw = window.GAME_WORDS[cat] || [];
+    if (cat === 'sent') return raw;
+    const prog = state.prog[cat] || {};
+    const active = raw.filter(([w]) => (prog[w] || 0) < MASTER_GOAL);
+    return active.length ? active : raw;
+  }
+
+  function enterFullscreen() {
+    try {
+      const el = document.documentElement;
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } catch (_e) {}
+  }
+
+  function startGame(cat) {
+    enterFullscreen();
+    showScreen('scrPlay');
+    syncViewportHeight();
+    const isSent = cat === 'sent';
+    const r = arenaWrap.getBoundingClientRect();
+
+    const stars = Array.from({ length: 45 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      s: Math.random() * 1.6 + 0.6,
+      a: Math.random() * 0.6 + 0.25
+    }));
+
+    game = {
+      cat, isSent,
+      w: r.width, h: r.height,
+      hearts: 3,
+      score: 0,
+      kills: 0,
+      level: 1,
+      usedInGame: { gold: 0, red: 0, blue: 0, green: 0 },
+      enemies: [],
+      lasers: [],
+      particles: [],
+      explosions: [],
+      stars,
+      lastTime: performance.now(),
+      spawnTimer: 0,
+      specialTimer: 0,
+      freezeLeft: 0,
+      slowLeft: 0,
+      fireLeft: 0,
+      newlyMastered: [],
+      over: false
+    };
+
+    typeInput.value = '';
+    typeInput.type = isSent ? 'text' : 'email';
+    typeInput.placeholder = isSent ? '영어 문장을 입력하세요' : '영어 단어를 입력하세요';
+    document.getElementById('gameOverModal').classList.remove('open');
+    updatePlayHUD();
+    spawnEnemy(null);
+    setTimeout(() => typeInput.focus(), 80);
+
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function updatePlayHUD() {
+    if (!game) return;
+    document.getElementById('playHearts').textContent = '❤️'.repeat(Math.max(0, game.hearts)) || '💔';
+    document.getElementById('playLevel').textContent = 'LV ' + game.level;
+    document.getElementById('playScore').textContent = game.score.toLocaleString();
+
+    document.getElementById('cntLife').textContent = state.inv.life;
+    const lifeBtn = document.querySelector('.item-btn[data-item="life"]');
+    if (lifeBtn) lifeBtn.disabled = state.inv.life <= 0 || game.hearts >= MAX_HEARTS_CAP || game.over;
+
+    ['gold', 'red', 'blue', 'green'].forEach(k => {
+      const cap = k.charAt(0).toUpperCase() + k.slice(1);
+      document.getElementById('cnt' + cap).textContent = state.inv[k];
+      const btn = document.querySelector(`.item-btn[data-item="${k}"]`);
+      btn.disabled = state.inv[k] <= 0 || game.usedInGame[k] >= 2 || game.over;
+    });
+
+    const eff = [];
+    if (game.freezeLeft > 0) eff.push(`<span class="eff-pill" style="color:#fb7185;border-color:#f43f5e;">❄️ 얼음 ${Math.ceil(game.freezeLeft)}s</span>`);
+    if (game.slowLeft > 0) eff.push(`<span class="eff-pill" style="color:#60a5fa;border-color:#3b82f6;">🔵 슬로우 ${Math.ceil(game.slowLeft)}s</span>`);
+    if (game.fireLeft > 0) eff.push(`<span class="eff-pill" style="color:#4ade80;border-color:#22c55e;">🔥 파이어 ${Math.ceil(game.fireLeft)}s</span>`);
+    document.getElementById('effectsBar').innerHTML = eff.join('');
+  }
+
+  function spawnEnemy(forcedColor) {
+    if (!game || game.over) return;
+    const pool = pickPool(game.cat);
+    const activeWords = new Set(game.enemies.map(e => e.en.toLowerCase()));
+    let pick = null;
+    for (let i = 0; i < 12; i++) {
+      const cand = pool[Math.floor(Math.random() * pool.length)];
+      if (!activeWords.has(cand[0].toLowerCase())) { pick = cand; break; }
+    }
+    if (!pick) pick = pool[Math.floor(Math.random() * pool.length)];
+
+    const en = pick[0], ko = pick[1];
+    // Pick horizontal position furthest from recently spawned upper enemies to prevent overlap
+    const upper = game.enemies.filter(e => e.yNorm < 0.28);
+    let xRatio = 0.16 + Math.random() * 0.68;
+    if (upper.length) {
+      let bestDist = -1;
+      for (let t = 0; t < 10; t++) {
+        const candX = 0.16 + Math.random() * 0.68;
+        const minD = Math.min(...upper.map(u => Math.abs(u.xRatio - candX)));
+        if (minD > bestDist) { bestDist = minD; xRatio = candX; }
+      }
+    }
+    const baseSec = game.isSent ? 42 : 35;
+    const fallSec = Math.max(9.0, baseSec - (game.level - 1) * 0.8);
+    const normSpeed = 1 / fallSec;
+
+    game.enemies.push({
+      en, ko, xRatio, yNorm: -0.04, normSpeed,
+      color: forcedColor || 'normal'
+    });
+  }
+
+  function addParticles(x, y, color) {
+    game.explosions.push({ x, y, life: 0.38, maxLife: 0.38, color });
+    const fireCols = ['#ffffff', '#fef08a', '#fb923c', '#ef4444', color];
+    for (let i = 0; i < 28; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 190;
+      game.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 2.5 + Math.random() * 4.5,
+        life: 0.35 + Math.random() * 0.25,
+        color: fireCols[Math.floor(Math.random() * fireCols.length)]
+      });
+    }
+  }
+
+  function colorHex(c) {
+    if (c === 'gold') return '#fbbf24';
+    if (c === 'red') return '#f43f5e';
+    if (c === 'blue') return '#3b82f6';
+    if (c === 'green') return '#22c55e';
+    return '#38bdf8';
+  }
+
+  function enemyPixelY(e) {
+    const usableH = Math.max(100, game.h - 32);
+    return 18 + e.yNorm * usableH;
+  }
+  function enemyPixelX(e) {
+    return e.xRatio * game.w;
+  }
+
+  function addPassiveScore(en) {
+    const letterLen = en.replace(/\s+/g, '').length;
+    game.score += letterLen * 10;
+    if (game.score > state.best[game.cat]) {
+      state.best[game.cat] = game.score;
+      saveBest(game.cat);
+    }
+  }
+
+  function triggerSpecial(type, sourceEnemy) {
+    if (type === 'gold') {
+      showToast('🟡 황금페인트! 화면 전체 소멸!');
+      game.enemies.forEach(e => {
+        if (e !== sourceEnemy) {
+          addParticles(enemyPixelX(e), enemyPixelY(e), '#fbbf24');
+          addPassiveScore(e.en);
+        }
+      });
+      game.enemies = [];
+      bigBoomSound();
+    } else if (type === 'red') {
+      game.freezeLeft = 10;
+      showToast('🔴 레드페인트! 10초간 얼음!');
+      beep(520, 0.15, 'sine');
+    } else if (type === 'blue') {
+      game.slowLeft = 10;
+      showToast('🔵 블루페인트! 10초간 슬로우!');
+      beep(440, 0.15, 'sine');
+    } else if (type === 'green') {
+      game.fireLeft = 10;
+      showToast('🟢 그린페인트! 파이어 라인 10초!');
+      beep(600, 0.15, 'sawtooth');
+    }
+  }
+
+  function destroyEnemy(idx) {
+    const e = game.enemies[idx];
+    const px = enemyPixelX(e), py = enemyPixelY(e);
+    game.enemies.splice(idx, 1);
+
+    const cx = game.w / 2, cy = game.h - 24;
+    const isLeft = (game.laserAlt = ((game.laserAlt || 0) + 1) % 2) === 1;
+    const muzzleOff = isLeft ? -8 : 8;
+    const laserCol = e.color === 'normal' ? (isLeft ? '#fb7185' : '#38bdf8') : colorHex(e.color);
+    const col = colorHex(e.color);
+    game.turretAngle = Math.atan2(py - cy, px - cx);
+    game.lasers.push({ x1: cx + muzzleOff, y1: cy - 6, x2: px, y2: py, life: 0.18, color: laserCol });
+    addParticles(px, py, e.color === 'normal' ? laserCol : col);
+    if (e.color !== 'gold') speakEn(e.en);
+
+    const letterLen = e.en.replace(/\s+/g, '').length;
+    game.score += letterLen * 10;
+    if (game.score > state.best[game.cat]) {
+      state.best[game.cat] = game.score;
+      saveBest(game.cat);
+    }
+    if (!game.isSent) {
+      const prog = state.prog[game.cat];
+      const nextCnt = (prog[e.en] || 0) + 1;
+      prog[e.en] = nextCnt;
+      saveProg(game.cat);
+      if (nextCnt === MASTER_GOAL) {
+        game.newlyMastered.push({ en: e.en, ko: e.ko });
+        showToast(`🎉 '${e.en}' 100회 달성! 단어장 등록!`);
+      }
+    }
+
+    game.kills += 1;
+    const newLv = Math.floor(game.kills / 12) + 1;
+    if (newLv > game.level) {
+      game.level = newLv;
+      showToast(`⚡ LEVEL ${game.level}!`);
+    }
+
+    if (e.color !== 'normal') triggerSpecial(e.color, e);
+    updatePlayHUD();
+  }
+
+  function checkInputMatch() {
+    if (!game || game.over) return;
+    const val = normText(typeInput.value, game.isSent);
+    if (!val) return;
+    let bestIdx = -1;
+    let maxY = -999;
+    game.enemies.forEach((e, idx) => {
+      if (normText(e.en, game.isSent) === val && e.yNorm > maxY) {
+        maxY = e.yNorm;
+        bestIdx = idx;
+      }
+    });
+    if (bestIdx >= 0) {
+      typeInput.value = '';
+      destroyEnemy(bestIdx);
+    }
+  }
+
+  typeInput.addEventListener('input', checkInputMatch);
+  typeInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') checkInputMatch();
+  });
+  const btnFire = document.getElementById('btnFire');
+  btnFire.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    typeInput.value = '';
+    typeInput.focus();
+  });
+  btnFire.addEventListener('click', () => {
+    typeInput.value = '';
+    typeInput.focus();
+  });
+
+  document.querySelectorAll('.item-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!game || game.over) return;
+      const k = btn.dataset.item;
+      if (k === 'life') {
+        if (state.inv.life <= 0) return;
+        if (game.hearts >= MAX_HEARTS_CAP) {
+          showToast('생명은 최대 10개까지 채울 수 있어요!');
+          typeInput.focus();
+          return;
+        }
+        state.inv.life -= 1;
+        saveInv('life');
+        game.hearts += 1;
+        beep(880, 0.1, 'sine');
+        showToast(`❤️ 생명 +1! (현재 ${game.hearts}개)`);
+        updatePlayHUD();
+        typeInput.focus();
+        return;
+      }
+      if (state.inv[k] <= 0) return;
+      if (game.usedInGame[k] >= 2) {
+        showToast('한 게임에 각 페인트는 2번까지만 쓸 수 있어요!');
+        typeInput.focus();
+        return;
+      }
+
+      const normals = game.enemies.filter(e => e.color === 'normal');
+      if (!normals.length) {
+        showToast('물들일 일반 단어가 화면에 없어요!');
+        typeInput.focus();
+        return;
+      }
+      normals.sort((a, b) => a.yNorm - b.yNorm);
+      const target = normals[0];
+      target.color = k;
+
+      state.inv[k] -= 1;
+      saveInv(k);
+      game.usedInGame[k] += 1;
+      game.lasers.push({ x1: game.w / 2, y1: game.h - 24, x2: enemyPixelX(target), y2: enemyPixelY(target), life: 0.22, color: colorHex(k) });
+      beep(920, 0.09, 'sine');
+      updatePlayHUD();
+      typeInput.focus();
+    });
+  });
+
+  function endGame() {
+    if (!game || game.over) return;
+    game.over = true;
+    lastModalMode = 'typing';
+    updatePlayHUD();
+    const modal = document.getElementById('gameOverModal');
+    document.getElementById('goTitle').textContent = '🛸 방어 종료!';
+    const stats = document.getElementById('goStats');
+    const regBox = document.getElementById('goRegBox');
+
+    const catLabel = DIFF_CATS.find(x => x.id === game.cat).name;
+    stats.innerHTML = `
+      <div class="stat-line"><span>난이도</span><strong>${catLabel} (LV ${game.level})</strong></div>
+      <div class="stat-line"><span>이번 점수</span><strong>${game.score.toLocaleString()}점</strong></div>
+      <div class="stat-line"><span>최고 점수</span><strong style="color:var(--accent);">${state.best[game.cat].toLocaleString()}점</strong></div>
+    `;
+    if (game.newlyMastered.length > 0) {
+      regBox.style.display = 'flex';
+      regBox.innerHTML = `
+        <div class="reg-title">🎉 ${game.newlyMastered.length}개의 단어가 단어장에 등록됩니다!</div>
+        <div class="reg-list">
+          ${game.newlyMastered.map(x => `<span class="reg-chip">${x.en} (${x.ko})</span>`).join('')}
+        </div>
+      `;
+    } else {
+      regBox.style.display = 'none';
+    }
+    modal.classList.add('open');
+  }
+
+  document.getElementById('btnExitPlay').addEventListener('click', () => {
+    if (game) game.over = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    showScreen('scrLobby');
+  });
+
+  function loop(now) {
+    if (!game || game.over) return;
+    const dt = Math.min(0.05, (now - game.lastTime) / 1000);
+    game.lastTime = now;
+
+    let hudDirty = false;
+    const prevSec = Math.ceil(game.freezeLeft) + Math.ceil(game.slowLeft) + Math.ceil(game.fireLeft);
+    if (game.freezeLeft > 0) game.freezeLeft = Math.max(0, game.freezeLeft - dt);
+    if (game.slowLeft > 0) game.slowLeft = Math.max(0, game.slowLeft - dt);
+    if (game.fireLeft > 0) game.fireLeft = Math.max(0, game.fireLeft - dt);
+    if (prevSec !== Math.ceil(game.freezeLeft) + Math.ceil(game.slowLeft) + Math.ceil(game.fireLeft)) hudDirty = true;
+
+    const spawnInterval = Math.max(1.4, (game.isSent ? 3.5 : 2.8) - (game.level - 1) * 0.16);
+    if (game.freezeLeft <= 0) {
+      game.spawnTimer += dt;
+      game.specialTimer += dt;
+      if (game.spawnTimer >= spawnInterval) {
+        game.spawnTimer = 0;
+        let forced = null;
+        if (game.specialTimer >= 30) {
+          game.specialTimer = 0;
+          const colors = ['gold', 'red', 'blue', 'green'];
+          forced = colors[Math.floor(Math.random() * colors.length)];
+        }
+        spawnEnemy(forced);
+      }
+    }
+
+    const speedMul = game.freezeLeft > 0 ? 0 : (game.slowLeft > 0 ? 0.5 : 1);
+    const fireNorm = 0.93;
+    const floorNorm = 0.96;
+
+    function clearInputIfGone() {
+      const val = normText(typeInput.value, game.isSent);
+      if (!val) return;
+      const stillExists = game.enemies.some(other => normText(other.en, game.isSent).startsWith(val));
+      if (!stillExists) typeInput.value = '';
+    }
+
+    for (let i = game.enemies.length - 1; i >= 0; i--) {
+      const e = game.enemies[i];
+      e.yNorm += e.normSpeed * speedMul * dt;
+
+      if (game.fireLeft > 0 && e.yNorm >= fireNorm) {
+        addParticles(enemyPixelX(e), enemyPixelY(e), '#22c55e');
+        addPassiveScore(e.en);
+        boomSound();
+        game.enemies.splice(i, 1);
+        clearInputIfGone();
+        hudDirty = true;
+        continue;
+      }
+      if (e.yNorm >= floorNorm) {
+        game.enemies.splice(i, 1);
+        clearInputIfGone();
+        game.hearts -= 1;
+        beep(180, 0.18, 'sawtooth', 0.1);
+        hudDirty = true;
+        if (game.hearts <= 0) {
+          endGame();
+          return;
+        }
+      }
+    }
+    if (hudDirty) updatePlayHUD();
+
+    game.lasers = game.lasers.filter(l => (l.life -= dt) > 0);
+    game.explosions.forEach(ex => { ex.life -= dt; });
+    game.explosions = game.explosions.filter(ex => ex.life > 0);
+    game.particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt; });
+    game.particles = game.particles.filter(p => p.life > 0);
+
+    ctx.clearRect(0, 0, game.w, game.h);
+
+    // Subtle cyan radar grid matching Word War Fight icon background
+    ctx.save();
+    const rCx = game.w / 2, rCy = game.h * 0.45;
+    ctx.strokeStyle = 'rgba(56,189,248,0.11)';
+    ctx.lineWidth = 1;
+    [0.2, 0.4, 0.62, 0.86].forEach(ratio => {
+      ctx.beginPath();
+      ctx.arc(rCx, rCy, Math.max(game.w, game.h) * ratio * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.beginPath();
+    ctx.moveTo(0, rCy); ctx.lineTo(game.w, rCy);
+    ctx.moveTo(rCx, 0); ctx.lineTo(rCx, game.h);
+    ctx.stroke();
+    ctx.restore();
+
+    game.stars.forEach(s => {
+      ctx.fillStyle = `rgba(255,255,255,${s.a})`;
+      ctx.beginPath();
+      ctx.arc(s.x * game.w, s.y * game.h, s.s, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    if (game.fireLeft > 0) {
+      const fireY = 18 + fireNorm * Math.max(100, game.h - 32);
+      const g = ctx.createLinearGradient(0, fireY - 8, 0, fireY + 8);
+      g.addColorStop(0, 'rgba(34,197,94,0)');
+      g.addColorStop(0.5, 'rgba(74,222,128,0.85)');
+      g.addColorStop(1, 'rgba(34,197,94,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, fireY - 8, game.w, 16);
+      ctx.strokeStyle = '#86efac';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, fireY); ctx.lineTo(game.w, fireY); ctx.stroke();
+    }
+
+    game.lasers.forEach(l => {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, l.life * 6);
+      ctx.shadowColor = l.color;
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke();
+      ctx.restore();
+    });
+
+    game.enemies.forEach(e => {
+      const col = colorHex(e.color);
+      const ex = enemyPixelX(e), ey = enemyPixelY(e);
+      ctx.save();
+      ctx.font = `700 ${game.isSent ? 16 : 18}px Pretendard, sans-serif`;
+      const wEn = ctx.measureText(e.en).width;
+      const drawX = Math.max(wEn / 2 + 10, Math.min(game.w - wEn / 2 - 10, ex));
+
+      ctx.textAlign = 'center';
+      if (e.color === 'normal') {
+        ctx.shadowColor = 'rgba(0,0,0,0.85)';
+        ctx.shadowBlur = 4;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(e.en, drawX, ey);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '500 13px Pretendard, sans-serif';
+        ctx.fillText(e.ko, drawX, ey + 18);
+      } else {
+        // Special color word: 20% larger than normal + thin crisp white outline
+        ctx.font = '800 22px Pretendard, sans-serif';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 8;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.strokeText(e.en, drawX, ey);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = e.color === 'gold' ? '#f59e0b' : col;
+        ctx.fillText(e.en, drawX, ey);
+
+        ctx.font = '600 16px Pretendard, sans-serif';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeText(e.ko, drawX, ey + 21);
+        ctx.fillStyle = e.color === 'gold' ? '#d97706' : col;
+        ctx.fillText(e.ko, drawX, ey + 21);
+      }
+      ctx.restore();
+    });
+
+    game.explosions.forEach(ex => {
+      const t = 1 - ex.life / ex.maxLife;
+      const alpha = Math.max(0, 1 - t);
+      ctx.save();
+      // Expanding shockwave ring
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.strokeStyle = ex.color === '#38bdf8' ? '#fde047' : ex.color;
+      ctx.lineWidth = 4 * (1 - t);
+      ctx.beginPath();
+      ctx.arc(ex.x, ex.y, 10 + t * 52, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner fireball flash
+      if (t < 0.65) {
+        const ft = t / 0.65;
+        const rg = ctx.createRadialGradient(ex.x, ex.y, 1, ex.x, ex.y, 26 * (0.4 + ft * 0.8));
+        rg.addColorStop(0, `rgba(255,255,255,${1 - ft})`);
+        rg.addColorStop(0.45, `rgba(251,146,60,${0.85 * (1 - ft)})`);
+        rg.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, 32, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    game.particles.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2.2));
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size || 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // Draw Gundam RX-W01 Twin-Laser Turret (matching Word War Fight icon)
+    const cx = game.w / 2, cy = game.h - 10;
+    const aim = game.turretAngle !== undefined ? game.turretAngle : -Math.PI / 2;
+    ctx.save();
+    ctx.translate(cx, game.h - 4);
+    ctx.scale(0.56, 0.56);
+    ctx.translate(-cx, -(game.h - 4));
+
+    // 1) Twin laser barrels (left: pink-red glow, right: cyan-blue glow)
+    ctx.save();
+    ctx.translate(cx, cy - 16);
+    ctx.rotate(aim + Math.PI / 2);
+    [[-8, '#fb7185'], [8, '#38bdf8']].forEach(([bx, glowCol]) => {
+      const bg = ctx.createLinearGradient(bx - 3, 0, bx + 3, 0);
+      bg.addColorStop(0, '#64748b');
+      bg.addColorStop(0.45, '#f8fafc');
+      bg.addColorStop(1, '#334155');
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(bx - 4, -20, 8, 15);
+      ctx.fillStyle = bg;
+      ctx.fillRect(bx - 2.6, -42, 5.2, 24);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(bx - 3.3, -27, 6.6, 3.2);
+      ctx.fillStyle = glowCol;
+      ctx.shadowColor = glowCol;
+      ctx.shadowBlur = 8;
+      ctx.fillRect(bx - 2.8, -44, 5.6, 4);
+      ctx.shadowBlur = 0;
+    });
+    ctx.restore();
+
+    // 2) Red side ear pods
+    ctx.fillStyle = '#dc2626';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(cx - 27, cy - 22, 9, 13, 2);
+    ctx.roundRect(cx + 18, cy - 22, 9, 13, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 3) White armored dome head
+    const dg = ctx.createRadialGradient(cx - 7, cy - 24, 3, cx, cy - 14, 24);
+    dg.addColorStop(0, '#ffffff');
+    dg.addColorStop(0.55, '#f1f5f9');
+    dg.addColorStop(1, '#94a3b8');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 12, 21, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 4) Royal blue visor band & gold vents
+    ctx.fillStyle = '#1d4ed8';
+    ctx.beginPath();
+    ctx.roundRect(cx - 19, cy - 18, 38, 8, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(cx - 15, cy - 16, 7, 4);
+    ctx.fillRect(cx + 8, cy - 16, 7, 4);
+
+    // White center crest
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.roundRect(cx - 5, cy - 20, 10, 10, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 5) White armor base plate with blue trim
+    const baseG = ctx.createLinearGradient(cx - 32, 0, cx + 32, 0);
+    baseG.addColorStop(0, '#94a3b8');
+    baseG.addColorStop(0.25, '#f8fafc');
+    baseG.addColorStop(0.5, '#ffffff');
+    baseG.addColorStop(0.75, '#e2e8f0');
+    baseG.addColorStop(1, '#64748b');
+    ctx.fillStyle = baseG;
+    ctx.beginPath();
+    ctx.roundRect(cx - 32, cy - 10, 64, 13, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Hazard stripe accent on base
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(cx - 26, cy - 7, 7, 3);
+    ctx.fillRect(cx + 19, cy - 7, 7, 3);
+    ctx.restore();
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ==================== POOP DODGE CRYSTAL COLLECTOR ====================
+  const pacCanvas = document.getElementById('pacCanvas');
+  const pCtx = pacCanvas.getContext('2d');
+  const dodgeWrap = document.getElementById('dodgeWrap');
+  let pac = null;
+  let pacRaf = null;
+  let dodgeMoveX = 0;
+  let dodgeMoveY = 0;
+  const joy = { active: false, pointerId: null, cx: 0, cy: 0, kx: 0, ky: 0, nx: 0, ny: 0, maxR: 46 };
+
+  function resizeDodgeCanvas() {
+    const r = dodgeWrap.getBoundingClientRect();
+    if (r.width < 10 || r.height < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    pacCanvas.width = Math.max(300, Math.floor(r.width * dpr));
+    pacCanvas.height = Math.max(200, Math.floor(r.height * dpr));
+    pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (pac) { pac.w = r.width; pac.h = r.height; }
+  }
+  window.addEventListener('resize', resizeDodgeCanvas);
+
+  function startPacGame() {
+    showScreen('scrPac');
+    document.getElementById('gameOverModal').classList.remove('open');
+    resizeDodgeCanvas();
+    const r = dodgeWrap.getBoundingClientRect();
+    pac = {
+      w: r.width, h: r.height,
+      px: r.width / 2,
+      py: Math.max(120, r.height - 110),
+      hearts: 3,
+      earned: 0,
+      level: 1,
+      elapsed: 0,
+      invuln: 0,
+      spawnPoopT: 0,
+      spawnCryT: 0,
+      items: [],
+      particles: [],
+      stars: Array.from({ length: 35 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() * 1.5 + 0.5 })),
+      lastTime: performance.now(),
+      started: false,
+      over: false
+    };
+    dodgeMoveX = 0;
+    dodgeMoveY = 0;
+    joy.active = false;
+    joy.nx = 0; joy.ny = 0;
+    document.getElementById('dodgeReadyOverlay').style.display = 'flex';
+    updatePacHUD();
+    if (pacRaf) cancelAnimationFrame(pacRaf);
+    pacRaf = requestAnimationFrame(loopDodge);
+  }
+
+  document.getElementById('btnStartDodge').addEventListener('click', () => {
+    enterFullscreen();
+    if (!pac) return;
+    pac.started = true;
+    pac.lastTime = performance.now();
+    document.getElementById('dodgeReadyOverlay').style.display = 'none';
+  });
+
+  function updatePacHUD() {
+    if (!pac) return;
+    document.getElementById('pacHearts').textContent = '❤️'.repeat(Math.max(0, pac.hearts)) || '💔';
+    document.getElementById('pacStage').textContent = 'LV ' + pac.level;
+    document.getElementById('pacEarned').textContent = pac.earned.toLocaleString();
+    document.getElementById('pacTotalCrystals').textContent = state.crystals.toLocaleString();
+  }
+
+  function addDodgeParticles(x, y, col) {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 90;
+      pac.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 0.4, col });
+    }
+  }
+
+  function loopDodge(now) {
+    if (!pac || pac.over) return;
+    const dt = Math.min(0.05, (now - pac.lastTime) / 1000);
+    pac.lastTime = now;
+    if (pac.started) {
+      pac.elapsed += dt;
+      if (pac.invuln > 0) pac.invuln = Math.max(0, pac.invuln - dt);
+
+      const newLv = Math.floor(pac.elapsed / 9) + 1;
+      if (newLv > pac.level) {
+        pac.level = newLv;
+        updatePacHUD();
+      }
+
+      // Move player by keyboard (touch drag moves immediately in pointermove for zero delay)
+      if (dodgeMoveX !== 0 || dodgeMoveY !== 0) {
+        const len = Math.hypot(dodgeMoveX, dodgeMoveY) || 1;
+        pac.px += (dodgeMoveX / len) * 380 * dt;
+        pac.py += (dodgeMoveY / len) * 380 * dt;
+      }
+      pac.px = Math.max(26, Math.min(pac.w - 26, pac.px));
+      pac.py = Math.max(40, Math.min(pac.h - 32, pac.py));
+
+      // Spawn missiles (2x spawn rate, speed rises with level)
+      const poopInt = Math.max(0.09, 0.31 - (pac.level - 1) * 0.03);
+      pac.spawnPoopT += dt;
+      if (pac.spawnPoopT >= poopInt) {
+        pac.spawnPoopT = 0;
+        pac.items.push({
+          kind: 'poop',
+          x: 20 + Math.random() * (pac.w - 40),
+          y: -24,
+          vy: 200 + Math.random() * 110 + (pac.level - 1) * 35,
+          r: 17
+        });
+      }
+
+      // Spawn crystals (2x more -> 6x total, speed also rises with level)
+      pac.spawnCryT += dt;
+      if (pac.spawnCryT >= 0.14) {
+        pac.spawnCryT = 0;
+        const isGold = Math.random() < 0.14;
+        pac.items.push({
+          kind: isGold ? 'gold' : 'cry',
+          x: 20 + Math.random() * (pac.w - 40),
+          y: -24,
+          vy: 175 + Math.random() * 80 + (pac.level - 1) * 30,
+          r: 16
+        });
+      }
+    }
+
+    const py = pac.py;
+    if (pac.started) {
+      for (let i = pac.items.length - 1; i >= 0; i--) {
+        const it = pac.items[i];
+        it.y += it.vy * dt;
+        if (it.y > pac.h + 30) {
+          pac.items.splice(i, 1);
+          continue;
+        }
+        const dist = Math.hypot(it.x - pac.px, it.y - py);
+        if (dist < it.r + 18) {
+          pac.items.splice(i, 1);
+          if (it.kind === 'poop') {
+            if (pac.invuln <= 0) {
+              pac.hearts -= 1;
+              pac.invuln = 1.1;
+              addDodgeParticles(pac.px, py, '#ef4444');
+              beep(160, 0.2, 'sawtooth', 0.25);
+              updatePacHUD();
+              if (pac.hearts <= 0) {
+                endPacGame();
+                return;
+              }
+            }
+          } else {
+            const gain = it.kind === 'gold' ? 5 : 1;
+            pac.earned += gain;
+            state.crystals += gain;
+            saveCrystals();
+            addDodgeParticles(it.x, it.y, it.kind === 'gold' ? '#fde047' : '#67e8f9');
+            coinSound(it.kind === 'gold');
+            updatePacHUD();
+          }
+        }
+      }
+    }
+
+    pac.particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
+    pac.particles = pac.particles.filter(p => p.life > 0);
+
+    // Draw solid black background
+    pCtx.fillStyle = '#000000';
+    pCtx.fillRect(0, 0, pac.w, pac.h);
+
+    pac.items.forEach(it => {
+      pCtx.save();
+      if (it.kind === 'poop') {
+        // 3D cylindrical downward missile with white outline
+        const x = it.x, y = it.y;
+        pCtx.shadowColor = 'rgba(244,63,94,0.45)';
+        pCtx.shadowBlur = 10;
+
+        // 3D thruster flame (outer orange + inner bright yellow-white)
+        pCtx.fillStyle = '#f97316';
+        pCtx.beginPath();
+        pCtx.moveTo(x - 6, y - 15);
+        pCtx.lineTo(x, y - 28 - Math.random() * 5);
+        pCtx.lineTo(x + 6, y - 15);
+        pCtx.closePath();
+        pCtx.fill();
+        pCtx.fillStyle = '#fef08a';
+        pCtx.beginPath();
+        pCtx.moveTo(x - 3, y - 15);
+        pCtx.lineTo(x, y - 22 - Math.random() * 3);
+        pCtx.lineTo(x + 3, y - 15);
+        pCtx.closePath();
+        pCtx.fill();
+
+        // Left fin (lit side)
+        pCtx.fillStyle = '#fb7185';
+        pCtx.strokeStyle = '#ffffff';
+        pCtx.lineWidth = 2.2;
+        pCtx.beginPath();
+        pCtx.moveTo(x - 7, y - 14);
+        pCtx.lineTo(x - 15, y - 19);
+        pCtx.lineTo(x - 7, y - 2);
+        pCtx.closePath();
+        pCtx.fill(); pCtx.stroke();
+
+        // Right fin (shaded side)
+        pCtx.fillStyle = '#be123c';
+        pCtx.beginPath();
+        pCtx.moveTo(x + 7, y - 14);
+        pCtx.lineTo(x + 15, y - 19);
+        pCtx.lineTo(x + 7, y - 2);
+        pCtx.closePath();
+        pCtx.fill(); pCtx.stroke();
+
+        // 3D cylindrical body + nose cone
+        const mg = pCtx.createLinearGradient(x - 8, y, x + 8, y);
+        mg.addColorStop(0, '#fda4af');
+        mg.addColorStop(0.35, '#f43f5e');
+        mg.addColorStop(1, '#881337');
+        pCtx.fillStyle = mg;
+        pCtx.strokeStyle = '#ffffff';
+        pCtx.lineWidth = 2.5;
+        pCtx.beginPath();
+        pCtx.moveTo(x - 7.5, y - 15);
+        pCtx.lineTo(x + 7.5, y - 15);
+        pCtx.lineTo(x + 7.5, y + 6);
+        pCtx.lineTo(x, y + 20);
+        pCtx.lineTo(x - 7.5, y + 6);
+        pCtx.closePath();
+        pCtx.fill(); pCtx.stroke();
+
+        // Specular highlight strip on left ridge
+        pCtx.shadowBlur = 0;
+        pCtx.fillStyle = 'rgba(255,255,255,0.5)';
+        pCtx.beginPath();
+        pCtx.roundRect(x - 4.5, y - 12, 2.5, 16, 1.5);
+        pCtx.fill();
+
+        // 3D glossy porthole
+        const pg = pCtx.createRadialGradient(x - 1, y - 4, 0.5, x, y - 3, 4);
+        pg.addColorStop(0, '#ffffff');
+        pg.addColorStop(0.6, '#bae6fd');
+        pg.addColorStop(1, '#0284c7');
+        pCtx.fillStyle = pg;
+        pCtx.beginPath();
+        pCtx.arc(x, y - 3, 3.6, 0, Math.PI * 2);
+        pCtx.fill();
+      } else {
+        // 3D multi-faceted gem crystal
+        const isGold = it.kind === 'gold';
+        const sz = isGold ? 16 : 13.5;
+        const x = it.x, y = it.y;
+        pCtx.shadowColor = isGold ? '#fde047' : '#38bdf8';
+        pCtx.shadowBlur = 18;
+
+        // Outer silhouette
+        pCtx.beginPath();
+        pCtx.moveTo(x, y - sz);
+        pCtx.lineTo(x + sz * 0.85, y);
+        pCtx.lineTo(x, y + sz);
+        pCtx.lineTo(x - sz * 0.85, y);
+        pCtx.closePath();
+        pCtx.fillStyle = isGold ? '#f59e0b' : '#06b6d4';
+        pCtx.fill();
+
+        pCtx.shadowBlur = 0;
+        // Top-left facet (brightest)
+        pCtx.fillStyle = isGold ? '#fef9c3' : '#ecfeff';
+        pCtx.beginPath();
+        pCtx.moveTo(x, y - sz);
+        pCtx.lineTo(x, y);
+        pCtx.lineTo(x - sz * 0.85, y);
+        pCtx.closePath();
+        pCtx.fill();
+
+        // Top-right facet
+        pCtx.fillStyle = isGold ? '#fde047' : '#67e8f9';
+        pCtx.beginPath();
+        pCtx.moveTo(x, y - sz);
+        pCtx.lineTo(x + sz * 0.85, y);
+        pCtx.lineTo(x, y);
+        pCtx.closePath();
+        pCtx.fill();
+
+        // Bottom-left facet
+        pCtx.fillStyle = isGold ? '#fbbf24' : '#22d3ee';
+        pCtx.beginPath();
+        pCtx.moveTo(x - sz * 0.85, y);
+        pCtx.lineTo(x, y);
+        pCtx.lineTo(x, y + sz);
+        pCtx.closePath();
+        pCtx.fill();
+
+        // Bottom-right facet (deep shadow)
+        pCtx.fillStyle = isGold ? '#b45309' : '#0e7490';
+        pCtx.beginPath();
+        pCtx.moveTo(x + sz * 0.85, y);
+        pCtx.lineTo(x, y + sz);
+        pCtx.lineTo(x, y);
+        pCtx.closePath();
+        pCtx.fill();
+
+        // Center inner crown facet
+        pCtx.fillStyle = 'rgba(255,255,255,0.65)';
+        pCtx.beginPath();
+        pCtx.moveTo(x, y - sz * 0.45);
+        pCtx.lineTo(x + sz * 0.35, y);
+        pCtx.lineTo(x, y + sz * 0.45);
+        pCtx.lineTo(x - sz * 0.35, y);
+        pCtx.closePath();
+        pCtx.fill();
+
+        // Crisp white edge
+        pCtx.strokeStyle = '#ffffff';
+        pCtx.lineWidth = 2;
+        pCtx.beginPath();
+        pCtx.moveTo(x, y - sz);
+        pCtx.lineTo(x + sz * 0.85, y);
+        pCtx.lineTo(x, y + sz);
+        pCtx.lineTo(x - sz * 0.85, y);
+        pCtx.closePath();
+        pCtx.stroke();
+      }
+      pCtx.restore();
+    });
+
+    pac.particles.forEach(p => {
+      pCtx.save();
+      pCtx.globalAlpha = Math.max(0, p.life * 2.5);
+      pCtx.fillStyle = p.col;
+      pCtx.beginPath(); pCtx.arc(p.x, p.y, 4, 0, Math.PI * 2); pCtx.fill();
+      pCtx.restore();
+    });
+
+    // Virtual joy-shuttle indicator (when touching)
+    if (joy.active) {
+      pCtx.save();
+      pCtx.strokeStyle = 'rgba(56,189,248,0.45)';
+      pCtx.fillStyle = 'rgba(15,23,42,0.45)';
+      pCtx.lineWidth = 2;
+      pCtx.beginPath();
+      pCtx.arc(joy.cx, joy.cy, joy.maxR, 0, Math.PI * 2);
+      pCtx.fill();
+      pCtx.stroke();
+
+      pCtx.fillStyle = 'rgba(56,189,248,0.75)';
+      pCtx.strokeStyle = '#e0f2fe';
+      pCtx.lineWidth = 2;
+      pCtx.beginPath();
+      pCtx.arc(joy.kx, joy.ky, 18, 0, Math.PI * 2);
+      pCtx.fill();
+      pCtx.stroke();
+      pCtx.restore();
+    }
+
+    // Draw player (3D shaded space fighter jet!)
+    if (pac.invuln <= 0 || Math.floor(pac.invuln * 14) % 2 === 0) {
+      const x = pac.px, y = py;
+      pCtx.save();
+      pCtx.shadowColor = 'rgba(56,189,248,0.55)';
+      pCtx.shadowBlur = 14;
+
+      // 3D Thruster flame
+      pCtx.fillStyle = '#38bdf8';
+      pCtx.beginPath();
+      pCtx.moveTo(x - 6, y + 16);
+      pCtx.lineTo(x, y + 30 + Math.random() * 6);
+      pCtx.lineTo(x + 6, y + 16);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.fillStyle = '#fef9c3';
+      pCtx.beginPath();
+      pCtx.moveTo(x - 3, y + 16);
+      pCtx.lineTo(x, y + 23 + Math.random() * 4);
+      pCtx.lineTo(x + 3, y + 16);
+      pCtx.closePath();
+      pCtx.fill();
+
+      // Left wing (lit 3D surface)
+      const lw = pCtx.createLinearGradient(x - 25, y, x, y + 14);
+      lw.addColorStop(0, '#7dd3fc');
+      lw.addColorStop(1, '#0284c7');
+      pCtx.fillStyle = lw;
+      pCtx.strokeStyle = '#e0f2fe';
+      pCtx.lineWidth = 2;
+      pCtx.beginPath();
+      pCtx.moveTo(x, y - 10);
+      pCtx.lineTo(x - 25, y + 14);
+      pCtx.lineTo(x - 8, y + 12);
+      pCtx.lineTo(x, y + 12);
+      pCtx.closePath();
+      pCtx.fill(); pCtx.stroke();
+
+      // Right wing (shaded 3D surface)
+      const rw = pCtx.createLinearGradient(x, y, x + 25, y + 14);
+      rw.addColorStop(0, '#0284c7');
+      rw.addColorStop(1, '#075985');
+      pCtx.fillStyle = rw;
+      pCtx.beginPath();
+      pCtx.moveTo(x, y - 10);
+      pCtx.lineTo(x + 25, y + 14);
+      pCtx.lineTo(x + 8, y + 12);
+      pCtx.lineTo(x, y + 12);
+      pCtx.closePath();
+      pCtx.fill(); pCtx.stroke();
+
+      // 3D Fuselage (left bright / right deep)
+      const fg = pCtx.createLinearGradient(x - 10, y, x + 10, y);
+      fg.addColorStop(0, '#bae6fd');
+      fg.addColorStop(0.42, '#38bdf8');
+      fg.addColorStop(1, '#0369a1');
+      pCtx.fillStyle = fg;
+      pCtx.strokeStyle = '#ffffff';
+      pCtx.lineWidth = 2.2;
+      pCtx.beginPath();
+      pCtx.moveTo(x, y - 25);
+      pCtx.lineTo(x + 9.5, y + 8);
+      pCtx.lineTo(x + 5, y + 17);
+      pCtx.lineTo(x - 5, y + 17);
+      pCtx.lineTo(x - 9.5, y + 8);
+      pCtx.closePath();
+      pCtx.fill(); pCtx.stroke();
+
+      // Center 3D ridge highlight
+      pCtx.shadowBlur = 0;
+      pCtx.strokeStyle = 'rgba(255,255,255,0.65)';
+      pCtx.lineWidth = 1.6;
+      pCtx.beginPath();
+      pCtx.moveTo(x, y - 22);
+      pCtx.lineTo(x, y + 15);
+      pCtx.stroke();
+
+      // 3D glossy cockpit dome
+      const cg = pCtx.createRadialGradient(x - 1.5, y - 5, 0.5, x, y - 3, 7);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(0.5, '#7dd3fc');
+      cg.addColorStop(1, '#0c4a6e');
+      pCtx.fillStyle = cg;
+      pCtx.beginPath();
+      pCtx.ellipse(x, y - 3, 4.2, 7.5, 0, 0, Math.PI * 2);
+      pCtx.fill();
+      pCtx.restore();
+    }
+
+    pacRaf = requestAnimationFrame(loopDodge);
+  }
+
+  function endPacGame() {
+    if (!pac || pac.over) return;
+    pac.over = true;
+    if (pacRaf) cancelAnimationFrame(pacRaf);
+    lastModalMode = 'pac';
+    const modal = document.getElementById('gameOverModal');
+    document.getElementById('goTitle').textContent = '🚀 미사일 피하기 종료!';
+    document.getElementById('goStats').innerHTML = `
+      <div style="text-align:center;padding:8px 4px 10px;border-bottom:1px solid rgba(255,255,255,0.12);margin-bottom:4px;">
+        <div style="font-size:13px;color:var(--ink-dim);margin-bottom:4px;">총 획득한 크리스탈</div>
+        <div style="font-family:'Jua',sans-serif;font-size:32px;color:var(--crystal);text-shadow:0 2px 8px rgba(103,232,249,0.45);">💎 ${pac.earned.toLocaleString()}개</div>
+      </div>
+      <div class="stat-line"><span>도달 레벨</span><strong>LV ${pac.level}</strong></div>
+      <div class="stat-line"><span>총 보유 크리스탈</span><strong>💎 ${state.crystals.toLocaleString()}개</strong></div>
+    `;
+    document.getElementById('goRegBox').style.display = 'none';
+    modal.classList.add('open');
+  }
+
+  // Direct 1:1 360-degree touch drag anywhere on dodge canvas (zero delay)
+  let dragLastX = null;
+  let dragLastY = null;
+  pacCanvas.addEventListener('pointerdown', e => {
+    if (!pac || pac.over || !pac.started) return;
+    const r = pacCanvas.getBoundingClientRect();
+    joy.active = true;
+    joy.pointerId = e.pointerId;
+    dragLastX = e.clientX;
+    dragLastY = e.clientY;
+    joy.cx = e.clientX - r.left;
+    joy.cy = e.clientY - r.top;
+    joy.kx = joy.cx; joy.ky = joy.cy;
+    if (pacCanvas.setPointerCapture) { try { pacCanvas.setPointerCapture(e.pointerId); } catch (err) {} }
+  });
+  pacCanvas.addEventListener('pointermove', e => {
+    if (!joy.active || e.pointerId !== joy.pointerId || !pac || pac.over) return;
+    const dx = e.clientX - dragLastX;
+    const dy = e.clientY - dragLastY;
+    dragLastX = e.clientX;
+    dragLastY = e.clientY;
+    pac.px = Math.max(26, Math.min(pac.w - 26, pac.px + dx * 1.15));
+    pac.py = Math.max(40, Math.min(pac.h - 32, pac.py + dy * 1.15));
+    const r = pacCanvas.getBoundingClientRect();
+    const lx = e.clientX - r.left;
+    const ly = e.clientY - r.top;
+    const jdx = lx - joy.cx, jdy = ly - joy.cy;
+    const dist = Math.hypot(jdx, jdy);
+    const clamped = Math.min(dist, joy.maxR);
+    joy.kx = dist > 0 ? joy.cx + (jdx / dist) * clamped : joy.cx;
+    joy.ky = dist > 0 ? joy.cy + (jdy / dist) * clamped : joy.cy;
+  });
+  function stopJoy(e) {
+    if (e && joy.pointerId !== null && e.pointerId !== undefined && e.pointerId !== joy.pointerId) return;
+    joy.active = false;
+    joy.pointerId = null;
+    dragLastX = null;
+    dragLastY = null;
+  }
+  window.addEventListener('pointerup', stopJoy);
+  window.addEventListener('pointercancel', stopJoy);
+
+  window.addEventListener('keydown', e => {
+    if (!document.getElementById('scrPac').classList.contains('active') || !pac || pac.over) return;
+    if (e.key === 'ArrowLeft')  dodgeMoveX = -1;
+    if (e.key === 'ArrowRight') dodgeMoveX = 1;
+    if (e.key === 'ArrowUp')    dodgeMoveY = -1;
+    if (e.key === 'ArrowDown')  dodgeMoveY = 1;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') dodgeMoveX = 0;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') dodgeMoveY = 0;
+  });
+
+  document.getElementById('btnExitPac').addEventListener('click', () => {
+    if (pac) pac.over = true;
+    if (pacRaf) cancelAnimationFrame(pacRaf);
+    showScreen('scrLobby');
+  });
+
+  document.getElementById('btnGoLobby').addEventListener('click', () => {
+    document.getElementById('gameOverModal').classList.remove('open');
+    showScreen('scrLobby');
+  });
+  document.getElementById('btnGoRetry').addEventListener('click', () => {
+    document.getElementById('gameOverModal').classList.remove('open');
+    if (lastModalMode === 'pac') startPacGame();
+    else if (game) startGame(game.cat);
+  });
+
+  /* ================= 영어 책 읽기 ================= */
+  const RD = { slug:null, book:null, pages:[], page:0, si:0, items:[], rows:[], cur:'' };
+
+  const rdEsc = (t) => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  function bkProgressKey(slug){ return 'bk_p_' + slug; }
+  function getBookProgress(slug){
+    const v = lsGetJSON(bkProgressKey(slug), null);
+    return v && typeof v.pct === 'number' ? { page: v.page || 0, pct: v.pct || 0, si: v.si || 0 } : { page:0, pct:0, si:0 };
+  }
+  function saveBookProgress(page, pct, si = 0){
+    if (!RD.slug) return;
+    const cur = getBookProgress(RD.slug);
+    const curSi = cur.si || 0;
+    const better = pct > cur.pct || (pct === cur.pct && (page > cur.page || (page === cur.page && si >= curSi)));
+    if (better) lsSetJSON(bkProgressKey(RD.slug), { page, pct, si });
+  }
+
+  function renderBookList(){
+    const list = document.getElementById('bkList');
+    if (!list) return;
+    const idx = window.__BOOK_INDEX || [];
+    list.innerHTML = '';
+    idx.forEach(b => {
+      const pr = getBookProgress(b.slug);
+      const row = document.createElement('button');
+      row.className = 'bk-row';
+      row.innerHTML = `<div class="bk-main">
+          <div class="bk-t">${rdEsc(b.title)}</div>
+          <div class="bk-e">${rdEsc(b.en)}</div>
+          <div class="bk-bar"><i style="width:${pr.pct}%"></i></div>
+        </div>
+        <div class="bk-pct">${pr.pct}%</div>`;
+      row.addEventListener('click', () => openBook(b.slug));
+      list.appendChild(row);
+    });
+  }
+
+  function loadBookData(slug, cb){
+    if (window.__BOOKS && window.__BOOKS[slug]) return cb(window.__BOOKS[slug]);
+    const sc = document.createElement('script');
+    sc.src = slug + '.js';
+    sc.onload = () => cb(window.__BOOKS && window.__BOOKS[slug]);
+    sc.onerror = () => showToast('책을 불러오지 못했어요');
+    document.head.appendChild(sc);
+  }
+
+  function buildPages(book){
+    const pages = []; let cur = [], len = 0;
+    book.paras.forEach(p => {
+      const L = p.en.length;
+      if (cur.length && len + L > 780) { pages.push(cur); cur = []; len = 0; }
+      cur.push(p); len += L + 30;
+    });
+    if (cur.length) pages.push(cur);
+    return pages;
+  }
+
+  function splitSents(t){
+    const src = String(t).replace(/\s+/g, ' ').trim();
+    const out = []; let buf = ''; let i = 0;
+    while (i < src.length) {
+      buf += src[i];
+      if (/[.!?]/.test(src[i])) {
+        let j = i + 1;
+        while (j < src.length && /["'”’)\]]/.test(src[j])) { buf += src[j]; j++; }
+        if (j >= src.length || src[j] === ' ') { const c = buf.trim(); if (c) out.push(c); buf = ''; }
+        i = j; continue;
+      }
+      i++;
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out.length ? out : [src];
+  }
+
+  const RD_DICT = (() => {
+    const m = Object.create(null);
+    const gw = window.GAME_WORDS || {};
+    ['elem', 'mid', 'high', 'conv'].forEach(cat => {
+      (gw[cat] || []).forEach(([en, ko]) => {
+        if (!en || !ko) return;
+        const k = String(en).trim().toLowerCase();
+        if (!m[k]) m[k] = String(ko).trim();
+      });
+    });
+    const base = {
+      the:'그', a:'한, 하나의', an:'한, 하나의', and:'그리고, ~와', or:'또는, 혹은', but:'그러나, 하지만',
+      of:'~의', to:'~에, ~로', in:'~안에, ~에', on:'~위에, ~에', at:'~에', for:'~을 위해, ~동안',
+      with:'~와 함께', from:'~로부터', by:'~에 의해, 옆에', as:'~처럼, ~로서', into:'~안으로',
+      is:'~이다', was:'~였다', are:'~이다', were:'~였다', be:'되다, 있다', been:'되었던',
+      has:'가지다', have:'가지다', had:'가졌다', do:'하다', did:'했다',
+      his:'그의', her:'그녀의', their:'그들의', our:'우리의', my:'나의', your:'너의', its:'그것의',
+      he:'그는', she:'그녀는', it:'그것은', they:'그들은', we:'우리는', you:'너는', i:'나는',
+      that:'그것, ~라는', this:'이것, 이', these:'이것들', those:'그것들',
+      who:'누구', what:'무엇', which:'어느', when:'언제, ~할 때', where:'어디', why:'왜', how:'어떻게',
+      once:'한번, 옛날에', upon:'~위에', there:'거기에', here:'여기에',
+      one:'하나, 어떤', two:'둘', three:'셋', old:'늙은, 오래된', little:'작은, 어린',
+      wood:'나무, 목재', child:'아이, 어린이', piece:'조각, 토막', laughed:'웃었다', cried:'울었다, 외쳤다',
+      called:'불렀다, 이름지었다', named:'이름의', shop:'가게, 작업실', carpenter:'목수'
+    };
+    Object.keys(base).forEach(k => { if (!m[k]) m[k] = base[k]; });
+    return m;
+  })();
+
+  function lookupRdWord(raw) {
+    let w = String(raw || '').toLowerCase().replace(/[’']/g, "'").replace(/^'+|'+$/g, '');
+    if (!w) return null;
+    if (w.endsWith("'s") || w.endsWith("s'")) w = w.replace(/('s|s')$/, '');
+    if (RD_DICT[w]) return RD_DICT[w];
+    const cands = [];
+    if (w.endsWith('ies') && w.length > 4) cands.push(w.slice(0, -3) + 'y');
+    if (w.endsWith('es') && w.length > 3) cands.push(w.slice(0, -2), w.slice(0, -1));
+    if (w.endsWith('s') && w.length > 2) cands.push(w.slice(0, -1));
+    if (w.endsWith('ied') && w.length > 4) cands.push(w.slice(0, -3) + 'y');
+    if (w.endsWith('ed') && w.length > 3) {
+      cands.push(w.slice(0, -2), w.slice(0, -1));
+      if (w.length > 4 && w[w.length - 3] === w[w.length - 4]) cands.push(w.slice(0, -3));
+    }
+    if (w.endsWith('ing') && w.length > 4) {
+      cands.push(w.slice(0, -3), w.slice(0, -3) + 'e');
+      if (w.length > 5 && w[w.length - 4] === w[w.length - 5]) cands.push(w.slice(0, -4));
+    }
+    if (w.endsWith('ly') && w.length > 3) cands.push(w.slice(0, -2), w.slice(0, -2) + 'e');
+    if (w.endsWith('er') && w.length > 3) cands.push(w.slice(0, -2), w.slice(0, -1));
+    if (w.endsWith('est') && w.length > 4) cands.push(w.slice(0, -3), w.slice(0, -2));
+    for (const c of cands) { if (RD_DICT[c]) return RD_DICT[c]; }
+    return null;
+  }
+
+  function extractKoKeys(koDef) {
+    if (!koDef) return [];
+    const cleaned = String(koDef).replace(/\([^)]*\)/g, ' ').replace(/[~∼·]/g, ' ');
+    const parts = cleaned.split(/[,;/\s]+/).map(s => s.trim()).filter(Boolean);
+    const out = [];
+    parts.forEach(p => {
+      if (/[가-힣]/.test(p)) {
+        if (p.length >= 2 && /[다]$/.test(p) && p.length >= 3) out.push(p.slice(0, -1));
+        if (p.length >= 2) out.push(p);
+        else if (p.length === 2 && p.endsWith('다')) out.push(p[0]);
+      }
+    });
+    return [...new Set(out)].sort((a, b) => b.length - a.length);
+  }
+
+  function highlightKoInRow(rowEl, koDef) {
+    document.querySelectorAll('#rdBody .rd-ko').forEach(el => {
+      if (el.dataset.orig !== undefined) el.textContent = el.dataset.orig;
+    });
+    if (!rowEl || !koDef) return false;
+    const koEl = rowEl.querySelector('.rd-ko');
+    if (!koEl) return false;
+    const orig = koEl.dataset.orig !== undefined ? koEl.dataset.orig : koEl.textContent;
+    koEl.dataset.orig = orig;
+    const keys = extractKoKeys(koDef);
+    for (const k of keys) {
+      if (k.length < 2 && keys.some(x => x.length >= 2)) continue;
+      const idx = orig.indexOf(k);
+      if (idx !== -1) {
+        const re = new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+        koEl.innerHTML = rdEsc(orig).replace(re, m => `<mark class="rd-hi">${m}</mark>`);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function clearRdTip() {
+    document.querySelectorAll('#rdBody .rd-w.sel').forEach(el => el.classList.remove('sel'));
+    document.querySelectorAll('#rdBody .rd-ko').forEach(el => {
+      if (el.dataset.orig !== undefined) el.textContent = el.dataset.orig;
+    });
+    const tip = document.getElementById('rdTip');
+    if (tip) tip.classList.remove('show');
+  }
+
+  function paintSent(el, text, n){
+    const re = /[A-Za-z0-9'’-]+|[^A-Za-z0-9'’-]+/g;
+    let html = '', pos = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      const tok = m[0];
+      const start = pos, end = pos + tok.length;
+      pos = end;
+      let seg = '';
+      if (end <= n) seg = `<b>${rdEsc(tok)}</b>`;
+      else if (start >= n) seg = `<span class="dim">${rdEsc(tok)}</span>`;
+      else {
+        const cut = n - start;
+        seg = `<b>${rdEsc(tok.slice(0, cut))}</b><span class="dim">${rdEsc(tok.slice(cut))}</span>`;
+      }
+      if (/[A-Za-z]/.test(tok)) html += `<span class="rd-w" data-w="${rdEsc(tok)}">${seg}</span>`;
+      else html += seg;
+    }
+    el.innerHTML = html;
+  }
+
+  function ensureRdTip() {
+    const body = document.getElementById('rdBody');
+    let tip = document.getElementById('rdTip');
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.className = 'rd-tip';
+      tip.id = 'rdTip';
+      tip.innerHTML = '<span class="rd-tip-w" id="rdTipW"></span><span class="rd-tip-k" id="rdTipK"></span><button class="rd-tip-x" id="rdTipX" type="button">✕</button>';
+      tip.querySelector('#rdTipX').addEventListener('click', clearRdTip);
+    }
+    if (body && tip.parentElement !== body) body.appendChild(tip);
+    return tip;
+  }
+
+  function openBook(slug){
+    RD.slug = slug; RD.book = null; RD.pages = []; RD.page = 0; RD.si = 0; RD.items = []; RD.rows = [];
+    document.getElementById('rdTitle').textContent = '불러오는 중...';
+    const body = document.getElementById('rdBody');
+    const tip = ensureRdTip();
+    body.innerHTML = '';
+    body.appendChild(tip);
+    clearRdTip();
+    document.getElementById('rdPct').textContent = '0%';
+    const inp = document.getElementById('rdInput');
+    inp.disabled = true; inp.value = '';
+    showScreen('scrReader');
+    loadBookData(slug, (book) => {
+      if (!book) { showScreen('scrBooks'); return; }
+      RD.book = book;
+      RD.pages = buildPages(book);
+      document.getElementById('rdTitle').textContent = book.title;
+      const pr = getBookProgress(slug);
+      startPage(Math.min(pr.page || 0, RD.pages.length - 1), pr.si || 0);
+    });
+  }
+
+  function updateReaderPct(){
+    const pct = RD.pages.length ? Math.round(((RD.page + 1) / RD.pages.length) * 100) : 0;
+    document.getElementById('rdPct').textContent = pct + '%';
+    document.getElementById('rdPage').textContent = (RD.page + 1) + ' / ' + RD.pages.length;
+  }
+
+  function startPage(i, savedSi = 0){
+    if (!RD.pages.length) return;
+    RD.page = Math.max(0, Math.min(RD.pages.length - 1, i));
+    const body = document.getElementById('rdBody');
+    const tip = ensureRdTip();
+    body.innerHTML = '';
+    body.appendChild(tip);
+    RD.items = []; RD.rows = [];
+    RD.pages[RD.page].forEach(p => {
+      const enSents = splitSents(p.en);
+      const koSents = splitSents(p.ko);
+      enSents.forEach((s, idx) => {
+        const row = document.createElement('div');
+        row.className = 'rd-row';
+        const en = document.createElement('div'); en.className = 'rd-en';
+        const ko = document.createElement('div'); ko.className = 'rd-ko';
+
+        if (enSents.length === koSents.length) {
+          ko.textContent = koSents[idx] || '';
+        } else {
+          const st = Math.floor(idx * koSents.length / enSents.length);
+          const ed = idx === enSents.length - 1 ? koSents.length : Math.floor((idx + 1) * koSents.length / enSents.length);
+          ko.textContent = koSents.slice(st, Math.max(st, ed)).join(' ');
+        }
+
+        const sp = document.createElement('span');
+        sp.className = 'rd-s';
+        paintSent(sp, s, 0);
+        const spk = document.createElement('button');
+        spk.type = 'button';
+        spk.className = 'rd-spk';
+        spk.setAttribute('aria-label', '문장 다시 듣기');
+        spk.textContent = '🔊';
+        spk.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          speakEn(s);
+          const inp = document.getElementById('rdInput');
+          if (inp && !inp.disabled) try { inp.focus(); } catch (e) {}
+        });
+
+        en.appendChild(sp);
+        en.appendChild(spk);
+        row.appendChild(en); row.appendChild(ko);
+        body.appendChild(row); RD.rows.push(row);
+        RD.items.push({ text: s, el: sp, row });
+      });
+    });
+
+    const restoreCount = Math.max(0, Math.min(savedSi || 0, RD.items.length));
+    for (let k = 0; k < restoreCount; k++) {
+      const doneIt = RD.items[k];
+      doneIt.el.classList.add('done');
+      doneIt.row.classList.add('done-row');
+      paintSent(doneIt.el, doneIt.text, doneIt.text.length);
+    }
+    RD.si = restoreCount >= RD.items.length ? Math.max(0, RD.items.length - 1) : restoreCount;
+
+    updateReaderPct();
+    body.scrollTop = 0;
+    clearRdTip();
+    activateCurrent();
+  }
+
+  function activateCurrent(){
+    RD.items.forEach(it => it.el.classList.remove('active'));
+    RD.rows.forEach(r => r.classList.remove('on'));
+    const inp = document.getElementById('rdInput');
+    if (RD.si >= RD.items.length) { inp.disabled = true; inp.value = ''; return; }
+    const it = RD.items[RD.si];
+    RD.cur = it.text;
+    it.el.classList.add('active');
+    it.row.classList.add('on');
+    paintSent(it.el, it.text, 0);
+    inp.disabled = false; inp.value = '';
+    try { it.el.scrollIntoView({ block:'center', behavior:'smooth' }); } catch {}
+    try { inp.focus(); } catch {}
+  }
+
+  function flashInput(){
+    const inp = document.getElementById('rdInput');
+    inp.classList.remove('err');
+    void inp.offsetWidth;
+    inp.classList.add('err');
+    setTimeout(() => inp.classList.remove('err'), 220);
+  }
+
+  function completeSentence(){
+    const it = RD.items[RD.si];
+    if (it) {
+      it.el.classList.remove('active');
+      it.el.classList.add('done');
+      it.row.classList.add('done-row');
+      paintSent(it.el, it.text, it.text.length);
+      speakEn(it.text);
+    }
+    RD.si++;
+    if (RD.si >= RD.items.length) { finishPage(); }
+    else {
+      const frac = RD.items.length ? (RD.si / RD.items.length) : 0;
+      const pct = RD.pages.length ? Math.round(((RD.page + frac) / RD.pages.length) * 100) : 0;
+      saveBookProgress(RD.page, pct, RD.si);
+      activateCurrent();
+    }
+  }
+
+  function finishPage(){
+    const inp = document.getElementById('rdInput');
+    inp.disabled = true; inp.value = '';
+    const pct = Math.round(((RD.page + 1) / RD.pages.length) * 100);
+    saveBookProgress(RD.page + 1 >= RD.pages.length ? RD.page : RD.page + 1, pct, 0);
+    updateReaderPct();
+    if (RD.page + 1 >= RD.pages.length) {
+      showToast('🎉 한 권을 다 읽었어요!');
+      setTimeout(() => { renderBookList(); showScreen('scrBooks'); }, 900);
+    } else {
+      showToast('좋아요! 다음 장으로 넘어갑니다');
+      setTimeout(() => startPage(RD.page + 1), 700);
+    }
+  }
+
+  const isRdAlphaNum = (ch) => /[a-z0-9]/i.test(ch);
+  function calcRdMatch(tgt, raw) {
+    let ti = 0, ri = 0;
+    while (ti < tgt.length && !isRdAlphaNum(tgt[ti])) {
+      if (ri < raw.length && raw[ri] === tgt[ti]) ri++;
+      ti++;
+    }
+    while (ri < raw.length && ti < tgt.length) {
+      if (!isRdAlphaNum(raw[ri])) { ri++; continue; }
+      if (raw[ri].toLowerCase() === tgt[ti].toLowerCase()) {
+        ti++; ri++;
+        while (ti < tgt.length && !isRdAlphaNum(tgt[ti])) ti++;
+      } else {
+        return { ok: false, ti, goodRaw: raw.slice(0, ri) };
+      }
+    }
+    return { ok: true, ti, goodRaw: raw };
+  }
+
+  const rdInput = document.getElementById('rdInput');
+  rdInput.addEventListener('input', () => {
+    if (RD.si >= RD.items.length) return;
+    const it = RD.items[RD.si];
+    const tgt = it.text;
+    const res = calcRdMatch(tgt, rdInput.value);
+    if (!res.ok) {
+      rdInput.value = res.goodRaw;
+      paintSent(it.el, tgt, res.ti);
+      flashInput();
+      return;
+    }
+    paintSent(it.el, tgt, res.ti);
+    if (res.ti >= tgt.length) completeSentence();
+  });
+
+  document.getElementById('rdBody').addEventListener('click', (e) => {
+    if (e.target.closest('#rdTip')) return;
+    const wEl = e.target.closest('.rd-w');
+    if (!wEl) { clearRdTip(); return; }
+    const rawW = wEl.dataset.w || wEl.textContent;
+    const rowEl = wEl.closest('.rd-row');
+    document.querySelectorAll('#rdBody .rd-w.sel').forEach(el => el.classList.remove('sel'));
+    wEl.classList.add('sel');
+    speakEn(rawW);
+    const koDef = lookupRdWord(rawW);
+    const matched = highlightKoInRow(rowEl, koDef);
+    const tip = ensureRdTip();
+    const body = document.getElementById('rdBody');
+    document.getElementById('rdTipW').textContent = rawW;
+    document.getElementById('rdTipK').textContent = koDef ? koDef : '사전에 없는 단어예요';
+    tip.classList.add('show');
+    const bRect = body.getBoundingClientRect();
+    const wRect = wEl.getBoundingClientRect();
+    const tW = tip.offsetWidth || 220;
+    const topPos = (wRect.bottom - bRect.top) + body.scrollTop + 6;
+    const leftPos = Math.max(8, Math.min(body.clientWidth - tW - 8, wRect.left - bRect.left));
+    tip.style.top = topPos + 'px';
+    tip.style.left = leftPos + 'px';
+  });
+  document.getElementById('rdTipX').addEventListener('click', clearRdTip);
+
+  document.getElementById('btnExitReader').addEventListener('click', () => {
+    try {
+      if (ttsAudio) ttsAudio.pause();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch (e) {}
+    const inp = document.getElementById('rdInput');
+    inp.disabled = true; inp.value = '';
+    clearRdTip();
+    renderBookList();
+    showScreen('scrBooks');
+  });
+  document.getElementById('rdPrev').addEventListener('click', () => {
+    if (RD.page > 0) startPage(RD.page - 1, 0);
+  });
+  document.getElementById('rdNext').addEventListener('click', () => {
+    if (!RD.pages.length) return;
+    if (RD.page + 1 < RD.pages.length) {
+      const pct = Math.round(((RD.page + 2) / RD.pages.length) * 100);
+      saveBookProgress(RD.page + 1, pct, 0);
+      startPage(RD.page + 1, 0);
+    }
+  });
+
+  const nickModal = document.getElementById('nickModal');
+  const nickInput = document.getElementById('nickInput');
+  const btnCancelNick = document.getElementById('btnCancelNick');
+  function openNickModal(required) {
+    nickInput.value = state.nickname || '';
+    btnCancelNick.style.display = required ? 'none' : '';
+    nickModal.classList.add('open');
+    setTimeout(() => nickInput.focus(), 80);
+  }
+  function saveNickname() {
+    const val = nickInput.value.trim();
+    if (!val) {
+      showToast('닉네임을 입력해 주세요!');
+      nickInput.focus();
+      return;
+    }
+    state.nickname = val;
+    lsSet('vg_nickname', val);
+    nickModal.classList.remove('open');
+    refreshTopbar();
+    syncRanking();
+    showToast(`닉네임 '${val}' 저장 완료!`);
+  }
+  document.getElementById('btnNickname').addEventListener('click', () => openNickModal(false));
+  btnCancelNick.addEventListener('click', () => nickModal.classList.remove('open'));
+  document.getElementById('btnSaveNick').addEventListener('click', saveNickname);
+  nickInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveNickname(); });
+
+  refreshTopbar();
+  if (!state.nickname) openNickModal(true);
+})();
+</script>
+</body>
+</html>
