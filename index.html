@@ -417,6 +417,23 @@
 
   /* ===== 영어 책 읽기 ===== */
   .bk-note{font-size:12.5px;color:#94a3b8;line-height:1.55;padding:0 2px 12px;}
+  .bk-cats{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:0 0 11px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .bk-cats::-webkit-scrollbar{display:none;}
+  .bk-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:8px 13px;border-radius:999px;
+    font-family:'Pretendard',sans-serif;font-size:13.5px;font-weight:800;white-space:nowrap;color:#cbd5e1;
+    background:linear-gradient(180deg,#1e293b,#0f172a);border:1.5px solid rgba(148,163,184,0.42);}
+  .bk-chip:active{transform:translateY(2px);}
+  .bk-chip small{font-size:11.5px;font-weight:800;opacity:.8;}
+  .bk-chip.on{background:linear-gradient(180deg,#38bdf8,#0369a1);border-color:#7dd3fc;color:#fff;box-shadow:0 0 10px rgba(56,189,248,0.45);}
+  .bk-chip.on small{opacity:.95;}
+  .bk-search{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;margin-bottom:12px;
+    border:1.5px solid rgba(56,189,248,0.45);background:#0b1424;color:#e2e8f0;font-size:15px;font-weight:700;}
+  .bk-search::placeholder{color:#64748b;font-weight:600;}
+  .bk-search:focus{outline:none;border-color:#7dd3fc;box-shadow:0 0 0 2px rgba(56,189,248,0.22);}
+  .bk-search::-webkit-search-cancel-button{-webkit-appearance:none;display:none;}
+  .bk-empty{padding:22px 8px;text-align:center;color:#94a3b8;font-size:14px;font-weight:700;}
+  .bk-credit{margin:18px 0 calc(6px + var(--safe-b));text-align:center;font-size:11.5px;color:#64748b;line-height:1.6;}
+  .bk-credit a{color:#7dd3fc;text-decoration:none;}
   .bk-list{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(24px + var(--safe-b));}
   .bk-row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;text-align:left;
     background:linear-gradient(180deg,#f8fafc,#cbd5e1);border:2px solid #94a3b8;
@@ -425,6 +442,10 @@
   .bk-main{flex:1;min-width:0;}
   .bk-t{font-family:'Do Hyeon','Black Han Sans',sans-serif;font-size:26px;color:#0f172a;letter-spacing:.5px;text-shadow:0 1px 0 rgba(255,255,255,0.8);}
   .bk-e{font-size:16px;color:#334155;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bk-meta{display:flex;align-items:center;gap:7px;margin-top:5px;min-width:0;}
+  .bk-tag{flex:0 0 auto;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:#0f172a;
+    background:rgba(15,23,42,0.13);border:1px solid rgba(15,23,42,0.14);}
+  .bk-au{font-size:12px;color:#475569;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .bk-bar{height:6px;border-radius:3px;background:rgba(15,23,42,0.22);margin-top:8px;overflow:hidden;}
   .bk-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#22d3ee,#0284c7);}
   .bk-pct{font-family:'Do Hyeon',sans-serif;font-size:27px;color:#0f172a;min-width:64px;text-align:right;font-variant-numeric:tabular-nums;}
@@ -686,7 +707,10 @@
         <h2 class="section-title">📚 영어 책 읽기</h2>
       </div>
       <div class="bk-note">영어 문장을 한 글자씩 치면 친 만큼 굵게 표시됩니다. 오른쪽엔 한국어 해석이 같이 있어요.</div>
+      <div class="bk-cats" id="bkCats"></div>
+      <input id="bkSearch" class="bk-search" type="search" inputmode="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="제목·작가로 찾기 (예: 셜록, 오스틴)">
       <div class="bk-list" id="bkList"></div>
+      <div class="bk-credit">영어 원문은 저작권이 끝난 판본(스탠더드 이북스·프로젝트 구텐베르크), 한국어 번역은 오떡닷컴이 <a href="https://creativecommons.org/licenses/by/4.0/deed.ko" target="_blank" rel="noopener license">CC BY 4.0</a>으로 공개한 것입니다.<br>출처: <a href="https://otteok.com/" target="_blank" rel="noopener">otteok.com</a></div>
     </div>
   </div>
 
@@ -1350,7 +1374,7 @@
     if (id === 'scrWordbook') renderWordbook();
     if (id === 'scrRecord') renderMyRecord();
     if (id === 'scrRank') renderRanking();
-    if (id === 'scrBooks') renderBookList();
+    if (id === 'scrBooks') { renderBookCats(); renderBookList(); }
   }
 
   document.getElementById('btnOpenDiff').addEventListener('click', () => showScreen('scrDiff'));
@@ -1360,6 +1384,17 @@
   document.getElementById('btnOpenRecord').addEventListener('click', () => showScreen('scrRecord'));
   document.getElementById('btnOpenRank').addEventListener('click', () => showScreen('scrRank'));
   document.getElementById('btnOpenBooks').addEventListener('click', () => showScreen('scrBooks'));
+  (function () {
+    const el = document.getElementById('bkSearch');
+    if (!el) return;
+    let t = null;
+    el.addEventListener('input', () => {
+      BK.q = el.value || '';
+      if (t) clearTimeout(t);
+      t = setTimeout(() => { renderBookList(); }, 120);
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  })();
   document.querySelectorAll('.back-btn').forEach(btn => {
     btn.addEventListener('click', () => showScreen(btn.dataset.back));
   });
@@ -2893,18 +2928,60 @@
     }
   }
 
+  const BK_CATS = ['어린이·판타지','모험','추리·공포·과학','영미 소설','유럽·러시아','희곡·시','단편·우화','철학·고전'];
+  const BK = { cat: '', q: '' };
+
+  function bkList0(){ return window.__BOOK_INDEX || []; }
+
+  function renderBookCats(){
+    const box = document.getElementById('bkCats');
+    if (!box) return;
+    const idx = bkList0();
+    const counts = {};
+    idx.forEach(b => { const c = b.cat || '기타'; counts[c] = (counts[c] || 0) + 1; });
+    const cats = BK_CATS.filter(c => counts[c]);
+    Object.keys(counts).forEach(c => { if (cats.indexOf(c) < 0) cats.push(c); });
+    let html = `<button class="bk-chip${BK.cat ? '' : ' on'}" type="button" data-cat="">전체<small>${idx.length}</small></button>`;
+    cats.forEach(c => {
+      html += `<button class="bk-chip${BK.cat === c ? ' on' : ''}" type="button" data-cat="${rdEsc(c)}">${rdEsc(c)}<small>${counts[c]}</small></button>`;
+    });
+    box.innerHTML = html;
+    box.querySelectorAll('.bk-chip').forEach(el => {
+      el.addEventListener('click', () => {
+        BK.cat = el.dataset.cat || '';
+        renderBookCats();
+        renderBookList();
+      });
+    });
+  }
+
   function renderBookList(){
     const list = document.getElementById('bkList');
     if (!list) return;
-    const idx = window.__BOOK_INDEX || [];
+    const idx = bkList0();
+    const q = (BK.q || '').trim().toLowerCase();
+    const shown = idx.filter(b => {
+      if (BK.cat && (b.cat || '기타') !== BK.cat) return false;
+      if (!q) return true;
+      return (b.title + ' ' + (b.en || '') + ' ' + (b.author || '')).toLowerCase().indexOf(q) >= 0;
+    });
     list.innerHTML = '';
-    idx.forEach(b => {
+    if (!shown.length) {
+      const em = document.createElement('div');
+      em.className = 'bk-empty';
+      em.textContent = '찾는 책이 없어요. 다른 낱말로 찾아보세요.';
+      list.appendChild(em);
+      return;
+    }
+    shown.forEach(b => {
       const pr = getBookProgress(b.slug);
       const row = document.createElement('button');
       row.className = 'bk-row';
+      row.type = 'button';
       row.innerHTML = `<div class="bk-main">
           <div class="bk-t">${rdEsc(b.title)}</div>
           <div class="bk-e">${rdEsc(b.en)}</div>
+          <div class="bk-meta"><span class="bk-tag">${rdEsc(b.cat || '기타')}</span><span class="bk-au">${rdEsc(b.author || '')}</span></div>
           <div class="bk-bar"><i style="width:${pr.pct}%"></i></div>
         </div>
         <div class="bk-pct">${pr.pct}%</div>`;
