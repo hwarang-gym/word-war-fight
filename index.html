@@ -1809,12 +1809,12 @@
 
     const en = pick[0], ko = pick[1];
     // Pick horizontal position furthest from recently spawned upper enemies to prevent overlap
-    const upper = game.enemies.filter(e => e.yNorm < 0.28);
-    let xRatio = 0.16 + Math.random() * 0.68;
+    const upper = game.enemies.filter(e => e.yNorm < 0.34);
+    let xRatio = 0.14 + Math.random() * 0.72;
     if (upper.length) {
       let bestDist = -1;
-      for (let t = 0; t < 10; t++) {
-        const candX = 0.16 + Math.random() * 0.68;
+      for (let t = 0; t < 12; t++) {
+        const candX = 0.14 + Math.random() * 0.72;
         const minD = Math.min(...upper.map(u => Math.abs(u.xRatio - candX)));
         if (minD > bestDist) { bestDist = minD; xRatio = candX; }
       }
@@ -2180,28 +2180,63 @@
       ctx.restore();
     });
 
-    game.enemies.forEach(e => {
+    // Draw top-to-bottom so lower (closer) words sit on top, with dark text-outline halo only where words overlap
+    const fontScale = game.h >= 460 ? 1 : Math.max(0.78, game.h / 460);
+    const drawList = game.enemies.slice().sort((a, b) => a.yNorm - b.yNorm);
+    drawList.forEach(e => {
       const col = colorHex(e.color);
       const ex = enemyPixelX(e), ey = enemyPixelY(e);
       ctx.save();
-      ctx.font = `700 ${game.isSent ? 16 : 18}px Pretendard, sans-serif`;
-      const wEn = ctx.measureText(e.en).width;
-      const drawX = Math.max(wEn / 2 + 10, Math.min(game.w - wEn / 2 - 10, ex));
+      const isSpecial = e.color !== 'normal';
+      let enSize = Math.round((isSpecial ? 22 : (game.isSent ? 16 : 18)) * fontScale);
+      let koSize = Math.round((isSpecial ? 16 : 13) * fontScale);
+      const margin = 18;
+      const maxTextW = Math.max(120, game.w - margin * 2);
+
+      ctx.font = `${isSpecial ? 800 : 700} ${enSize}px Pretendard, sans-serif`;
+      let wEn = ctx.measureText(e.en).width;
+      if (wEn > maxTextW) {
+        enSize = Math.max(11, Math.floor(enSize * (maxTextW / wEn)));
+        ctx.font = `${isSpecial ? 800 : 700} ${enSize}px Pretendard, sans-serif`;
+        wEn = ctx.measureText(e.en).width;
+      }
+      ctx.font = `${isSpecial ? 600 : 500} ${koSize}px Pretendard, sans-serif`;
+      let wKo = ctx.measureText(e.ko).width;
+      if (wKo > maxTextW) {
+        koSize = Math.max(10, Math.floor(koSize * (maxTextW / wKo)));
+        ctx.font = `${isSpecial ? 600 : 500} ${koSize}px Pretendard, sans-serif`;
+        wKo = ctx.measureText(e.ko).width;
+      }
+
+      const enFont = `${isSpecial ? 800 : 700} ${enSize}px Pretendard, sans-serif`;
+      const koFont = `${isSpecial ? 600 : 500} ${koSize}px Pretendard, sans-serif`;
+      const halfW = Math.max(wEn, wKo) / 2;
+      const drawX = halfW + margin >= game.w / 2
+        ? game.w / 2
+        : Math.max(halfW + margin, Math.min(game.w - halfW - margin, ex));
+      const koGap = Math.round((isSpecial ? 21 : 18) * fontScale);
 
       ctx.textAlign = 'center';
-      if (e.color === 'normal') {
-        ctx.shadowColor = 'rgba(0,0,0,0.85)';
-        ctx.shadowBlur = 4;
+      ctx.lineJoin = 'round';
+      // Dark outline mask matching space background so overlapping words stay readable without a box
+      const haloW = Math.max(5, Math.round(7 * fontScale));
+      ctx.strokeStyle = '#040812';
+      ctx.lineWidth = haloW;
+      ctx.font = enFont;
+      ctx.strokeText(e.en, drawX, ey);
+      ctx.font = koFont;
+      ctx.strokeText(e.ko, drawX, ey + koGap);
+
+      if (!isSpecial) {
+        ctx.font = enFont;
         ctx.fillStyle = '#ffffff';
         ctx.fillText(e.en, drawX, ey);
 
+        ctx.font = koFont;
         ctx.fillStyle = '#ffffff';
-        ctx.font = '500 13px Pretendard, sans-serif';
-        ctx.fillText(e.ko, drawX, ey + 18);
+        ctx.fillText(e.ko, drawX, ey + koGap);
       } else {
-        // Special color word: 20% larger than normal + thin crisp white outline
-        ctx.font = '800 22px Pretendard, sans-serif';
-        ctx.lineJoin = 'round';
+        ctx.font = enFont;
         ctx.shadowColor = col;
         ctx.shadowBlur = 8;
         ctx.strokeStyle = '#ffffff';
@@ -2211,12 +2246,12 @@
         ctx.fillStyle = e.color === 'gold' ? '#f59e0b' : col;
         ctx.fillText(e.en, drawX, ey);
 
-        ctx.font = '600 16px Pretendard, sans-serif';
+        ctx.font = koFont;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.5;
-        ctx.strokeText(e.ko, drawX, ey + 21);
+        ctx.strokeText(e.ko, drawX, ey + koGap);
         ctx.fillStyle = e.color === 'gold' ? '#d97706' : col;
-        ctx.fillText(e.ko, drawX, ey + 21);
+        ctx.fillText(e.ko, drawX, ey + koGap);
       }
       ctx.restore();
     });
