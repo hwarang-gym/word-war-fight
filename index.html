@@ -1809,11 +1809,11 @@
 
     const en = pick[0], ko = pick[1];
     // Pick horizontal position furthest from recently spawned upper enemies to prevent overlap
-    const upper = game.enemies.filter(e => e.yNorm < 0.34);
+    const upper = game.enemies.filter(e => e.yNorm < 0.45);
     let xRatio = 0.14 + Math.random() * 0.72;
     if (upper.length) {
       let bestDist = -1;
-      for (let t = 0; t < 12; t++) {
+      for (let t = 0; t < 16; t++) {
         const candX = 0.14 + Math.random() * 0.72;
         const minD = Math.min(...upper.map(u => Math.abs(u.xRatio - candX)));
         if (minD > bestDist) { bestDist = minD; xRatio = candX; }
@@ -2219,7 +2219,7 @@
       ctx.textAlign = 'center';
       ctx.lineJoin = 'round';
       // Dark outline mask matching space background so overlapping words stay readable without a box
-      const haloW = Math.max(5, Math.round(7 * fontScale));
+      const haloW = Math.max(12, Math.round(16 * fontScale));
       ctx.strokeStyle = '#040812';
       ctx.lineWidth = haloW;
       ctx.font = enFont;
