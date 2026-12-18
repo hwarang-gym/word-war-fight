@@ -1423,9 +1423,9 @@
     const items = [
       { key: 'life',  cls: 's-heart', name: '❤️ 생명+1', desc: '게임 중 버튼으로 생명 충전 (보유 최대 50개 · 한 판 최대 10개)', own: `${state.inv.life}/50`, disabled: state.inv.life >= MAX_LIFE_CAP || state.crystals < HEART_PRICE, btnText: state.inv.life >= MAX_LIFE_CAP ? '최대' : '100 💎 구매' },
       { key: 'gold',  cls: 's-gold',  name: '🟡 황금페인트', desc: '화면 내 단어 전체 삭제 (한 판당 최대 2회)', own: `${state.inv.gold}/20`, disabled: state.inv.gold >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.gold >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' },
-      { key: 'red',   cls: 's-red',   name: '🔴 레드페인트', desc: '10초간 화면 전체 얼음(정지) (한 판당 최대 2회)', own: `${state.inv.red}/20`, disabled: state.inv.red >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.red >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' },
-      { key: 'blue',  cls: 's-blue',  name: '🔵 블루페인트', desc: '10초간 속도 1/2 슬로우 (한 판당 최대 2회)', own: `${state.inv.blue}/20`, disabled: state.inv.blue >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.blue >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' },
-      { key: 'green', cls: 's-green', name: '🟢 그린페인트', desc: '10초간 하단 파이어 라인 생성 (한 판당 최대 2회)', own: `${state.inv.green}/20`, disabled: state.inv.green >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.green >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' }
+      { key: 'red',   cls: 's-red',   name: '🔴 레드페인트', desc: '30초간 화면 전체 얼음(정지) (한 판당 최대 2회)', own: `${state.inv.red}/20`, disabled: state.inv.red >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.red >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' },
+      { key: 'blue',  cls: 's-blue',  name: '🔵 블루페인트', desc: '30초간 속도 1/2 슬로우 (한 판당 최대 2회)', own: `${state.inv.blue}/20`, disabled: state.inv.blue >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.blue >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' },
+      { key: 'green', cls: 's-green', name: '🟢 그린페인트', desc: '20초간 하단 파이어 라인 생성 (한 판당 최대 2회)', own: `${state.inv.green}/20`, disabled: state.inv.green >= MAX_ITEM_CAP || state.crystals < ITEM_PRICE, btnText: state.inv.green >= MAX_ITEM_CAP ? '최대' : '200 💎 구매' }
     ];
     items.forEach(it => {
       const div = document.createElement('div');
@@ -1883,16 +1883,16 @@
       game.enemies = [];
       bigBoomSound();
     } else if (type === 'red') {
-      game.freezeLeft = 10;
-      showToast('🔴 레드페인트! 10초간 얼음!');
+      game.freezeLeft = 30;
+      showToast('🔴 레드페인트! 30초간 얼음!');
       beep(520, 0.15, 'sine');
     } else if (type === 'blue') {
-      game.slowLeft = 10;
-      showToast('🔵 블루페인트! 10초간 슬로우!');
+      game.slowLeft = 30;
+      showToast('🔵 블루페인트! 30초간 슬로우!');
       beep(440, 0.15, 'sine');
     } else if (type === 'green') {
-      game.fireLeft = 10;
-      showToast('🟢 그린페인트! 파이어 라인 10초!');
+      game.fireLeft = 20;
+      showToast('🟢 그린페인트! 파이어 라인 20초!');
       beep(600, 0.15, 'sawtooth');
     }
   }
